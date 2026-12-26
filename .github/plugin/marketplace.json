@@ -1,0 +1,17 @@
+{
+  "name": "agent-sdlc-bundle",
+  "owner": {
+    "name": "qkfang"
+  },
+  "metadata": {
+    "description": "Marketplace of agent skills and agents for software development lifecycle (SDLC) tasks"
+  },
+  "plugins": [
+    {
+      "name": "sdlc",
+      "description": "Skills and agents covering requirements, design, implementation, testing, review, and release",
+      "version": "0.1.0",
+      "source": "./plugins/sdlc"
+    }
+  ]
+}

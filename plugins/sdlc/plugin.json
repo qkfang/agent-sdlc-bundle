@@ -1,0 +1,12 @@
+{
+  "name": "sdlc",
+  "description": "Skills and agents covering requirements, design, implementation, testing, review, and release",
+  "version": "0.1.0",
+  "author": {
+    "name": "qkfang"
+  },
+  "license": "MIT",
+  "keywords": ["sdlc", "skills", "agents"],
+  "agents": "agents/",
+  "skills": ["skills/"]
+}

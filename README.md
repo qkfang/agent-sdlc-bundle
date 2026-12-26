@@ -1,1 +1,45 @@
 # agent-sdlc-bundle
+
+A Copilot plugin marketplace that provides agent skills and agents for the software development lifecycle (SDLC).
+
+## Contents
+
+- `plugins/sdlc/`: the `sdlc` plugin
+  - `skills/`: `requirements`, `design`, `implement`, `test`, `review`, `release`
+  - `agents/`: `sdlc-orchestrator`, which runs the skills in SDLC order
+- `.github/plugin/marketplace.json`: marketplace catalog
+
+## Install
+
+Copilot CLI:
+
+```
+copilot plugin marketplace add qkfang/agent-sdlc-bundle
+copilot plugin install sdlc@agent-sdlc-bundle
+```
+
+Local testing from a clone:
+
+```
+copilot plugin install ./plugins/sdlc
+```
+
+To enable the plugin for every contributor in another repo, commit `.github/copilot/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "agent-sdlc-bundle": {
+      "source": { "source": "github", "repo": "qkfang/agent-sdlc-bundle" }
+    }
+  },
+  "enabledPlugins": {
+    "sdlc@agent-sdlc-bundle": true
+  }
+}
+```
+
+## Adding a skill
+
+1. Create `plugins/sdlc/skills/<name>/SKILL.md` with `name` and `description` frontmatter. The `name` must match the directory name.
+2. Bump `version` in `plugins/sdlc/plugin.json` and in `.github/plugin/marketplace.json`.
