@@ -5,7 +5,7 @@ description: Scaffold a new project repository with a standard folder structure 
 
 # SDLC init
 
-Create the folder structure of a new repository, where each kind of file has one place. Create folders only: do not write application code, Bicep, scripts, or CI workflows.
+Create the folder structure of a new repository, where each kind of file has one place. Do not write application code or scripts. The only CI workflow and Bicep are the examples copied from `resources/`.
 
 ## Inputs
 
@@ -23,11 +23,11 @@ Never invent `<project-abbr>`. Leave the placeholder in place until the user sup
 
 ```
 <project-name>/
-  .github/workflows/      CI workflows
+  .github/workflows/      CI workflows, with 10-infra.yml copied from resources/
   .vscode/mcp.json        copied from resources/mcp.json
   deploy/                 deployment scripts
   docs/sdlc/rules.md      copied from resources/rules.md
-  infra/                  infrastructure as code
+  infra/                  main.bicep and main.bicepparam, copied from resources/
   script/                 local helper scripts
   spec/                   data contracts (schemas and examples)
   src/<component>/        one folder per component
@@ -42,7 +42,7 @@ If the user names no components, create `src/` only.
 - Never overwrite an existing file. Add what is missing and report what was skipped.
 - Put an empty `.gitkeep` in each folder that has no other file, because Git does not track empty folders.
 - Never write secrets, subscription IDs, tenant IDs or client IDs into tracked files.
-- Do not create application code, dependency manifests, tests, Bicep files, scripts, or workflows.
+- Do not create application code, dependency manifests, tests, scripts, or other Bicep files and workflows.
 
 ## Steps
 
@@ -50,8 +50,10 @@ If the user names no components, create `src/` only.
 2. Create the folders in the structure above.
 3. Copy `resources/rules.md` from this skill's folder to `docs/sdlc/rules.md`. Replace `<project-abbr>` if the user gave a value. Do not overwrite an existing file.
 4. Copy `resources/mcp.json` from this skill's folder to `.vscode/mcp.json`, as-is. If the file exists, merge the `github` server into it instead of overwriting it.
-5. Create `.gitignore` and `README.md` in the repository root.
-6. Run the checks below and report the results.
+5. Copy `resources/10-infra.yml` from this skill's folder to `.github/workflows/10-infra.yml`, as-is. Do not overwrite an existing file.
+6. Copy `resources/main.bicep` and `resources/main.bicepparam` from this skill's folder to `infra/`. Replace `<project-abbr>` if the user gave a value. Do not overwrite existing files, and skip both if either exists.
+7. Create `.gitignore` and `README.md` in the repository root.
+8. Run the checks below and report the results. Tell the user that `10-infra` needs `deploy/deploy.ps1`, a `dev` environment, and an `AZURE_CREDENTIALS` secret before it can run.
 
 ## Content guidance
 
@@ -61,6 +63,7 @@ If the user names no components, create `src/` only.
 ## Checks
 
 - Check that every folder in the structure exists.
+- Run `az bicep build-params --file infra/main.bicepparam --stdout`, if the Azure CLI is available.
 - Search for leftover `<...>` placeholders you were not meant to keep, such as `<project-abbr>` after the user gave a value.
 - Check that `.vscode/mcp.json` and `docs/sdlc/rules.md` exist and that the JSON parses.
 - Check `git status` to confirm no secret or local settings file is tracked.
