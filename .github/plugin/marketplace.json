@@ -9,8 +9,8 @@
   "plugins": [
     {
       "name": "sdlc",
-      "description": "Skills and agents covering requirements, design, implementation, testing, review, and release",
-      "version": "0.1.0",
+      "description": "Skill and agent that scaffold a new project with a standard SDLC folder structure",
+      "version": "0.2.0",
       "source": "./plugins/sdlc"
     }
   ]
