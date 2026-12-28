@@ -49,7 +49,7 @@ If the user names no components, create `src/` only.
 
 1. Inspect the target folder and collect the inputs above.
 2. Create the folders in the structure above, then use the `sdlc-config` skill to create `.sdlc/config.json` with the inputs.
-3. Copy `resources/rules.md` from this skill's folder to `docs/sdlc/rules.md`. Replace `<project-abbr>` if the user gave a value. Do not overwrite an existing file.
+3. Copy `resources/rules.md` from this skill's folder to `docs/sdlc/rules.md`. Replace `<project-name>`, and `<project-abbr>` if the user gave a value. Do not overwrite an existing file.
 4. Copy `resources/.mcp.json` from this skill's folder to `.mcp.json` in the repository root, as-is. If the file exists, add the missing servers to its `mcpServers` object instead of overwriting it. The servers are remote GitHub (which `gh-repo-init` uses to create the repository), Microsoft Learn, and Work IQ (Microsoft 365 data, needs a work account that the tenant allows).
    - Do not create `.vscode/mcp.json`, which is deprecated. If the project already has one, leave it and tell the user to migrate it to `.mcp.json`.
    - If only `.github/mcp.json` exists, also copy its servers into the new `.mcp.json`, because Copilot CLI ignores `.github/mcp.json` when `.mcp.json` is beside it.

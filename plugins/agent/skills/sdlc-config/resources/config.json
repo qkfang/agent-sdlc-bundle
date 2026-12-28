@@ -9,7 +9,7 @@
   "defaultEnvironment": "dev",
   "environments": {
     "dev": {
-      "resourceGroup": "rg-<project-abbr>",
+      "resourceGroup": "rg-<project-name>",
       "location": "",
       "variables": {}
     }

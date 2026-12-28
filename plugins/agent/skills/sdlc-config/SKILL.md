@@ -17,12 +17,12 @@ Keep the project's settings in one file, `.sdlc/config.json`, so scripts, Bicep 
 
 | Key | Meaning | When unknown |
 | --- | --- | --- |
-| `project.name` | Project name, kebab-case | Use the folder name |
+| `project.name` | Project name, kebab-case | Use the repository name from `origin`, or the folder name |
 | `project.abbr` | Short code used in resource names | Ask; keep `<project-abbr>` until the user gives one |
 | `project.description` | One sentence on what the project does | Take it from `README.md`, or ask; keep `<description>` |
 | `components` | Folder names under `src/` | `[]` |
 | `defaultEnvironment` | Environment used when none is named | `dev` |
-| `environments.<env>.resourceGroup` | Resource group of that environment | `rg-<project-abbr>` for `dev`; suggest `rg-<project-abbr>-<env>` for others |
+| `environments.<env>.resourceGroup` | Resource group of that environment | `rg-<project-name>` for `dev`; suggest `rg-<project-name>-<env>` for others |
 | `environments.<env>.location` | Azure region | Leave `""` |
 | `environments.<env>.variables` | Settings that differ per environment | `{}` |
 | `variables` | Settings shared by all environments | `{}` |
@@ -31,6 +31,7 @@ Keep the project's settings in one file, `.sdlc/config.json`, so scripts, Bicep 
 ## Rules
 
 - Never invent `project.abbr`.
+- Resource group names use the full `project.name`, never `project.abbr`.
 - Never write secrets, connection strings, subscription IDs, tenant IDs or client IDs into `.sdlc/`. Put them in GitHub secrets, Key Vault, or an untracked `.env` file.
 - Do not add new top-level keys. Custom settings go in `variables`, named in `UPPER_SNAKE_CASE`.
 - Change only what the user asked for, and keep the other values.

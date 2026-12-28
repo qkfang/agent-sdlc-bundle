@@ -44,7 +44,7 @@ Give any other service its own module, such as `key-vault.bicep` or `sql.bicep`.
 
 ## Environments and resource names
 
-- Names are `<type>-<project-abbr>`, ending with `-<env>` when the param file sets `env`. Storage accounts take no hyphens.
+- Names are `<type>-<project-abbr>`, ending with `-<env>` when the param file sets `env`. Storage accounts take no hyphens. The resource group is the exception: `rg-<project-name>`, set in `.sdlc/config.json`.
 - `infra/main.bicepparam` is the default and does not set `env`. It deploys to `defaultEnvironment` of `.sdlc/config.json`, and its jobs use no GitHub `environment`.
 - `infra/main.<env>.bicepparam` sets `param env = '<env>'` and deploys to `environments.<env>`.
 - Scripts and workflows take the param file, not an environment name.

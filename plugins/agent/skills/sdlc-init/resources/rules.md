@@ -8,6 +8,7 @@ These rules apply to every change in this repository.
 
 - Never write secrets, subscription IDs, tenant IDs or client IDs into tracked files. Use GitHub secrets, Key Vault, or an untracked `.env` file.
 - Workflows only run tests and call `deploy/*.ps1`. Deployment logic lives in the scripts.
-- Resource names use `<type>-<project-abbr>`, for example `rg-<project-abbr>`, `func-<project-abbr>`, `web-<project-abbr>`. Storage accounts take no hyphens.
+- The resource group is `rg-<project-name>`, not the abbreviation.
+- Resource names use `<type>-<project-abbr>`, for example `func-<project-abbr>`, `web-<project-abbr>`. Storage accounts take no hyphens.
 - `infra/main.bicepparam` is the default and sets no `env`. Add `infra/main.<env>.bicepparam`, with `param env = '<env>'`, only for another environment; its resource names end with `-<env>`. Workflows pass a param file to the deployment scripts. Resource groups are named in the config.
 - Comment only where the code needs clarification.
