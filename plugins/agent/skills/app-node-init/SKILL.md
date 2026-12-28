@@ -1,6 +1,6 @@
 ---
 name: app-node-init
-description: Create a starter Node.js (Express) web app for Azure App Service in src/<app-name>, with its Bicep, deployment script and GitHub Actions workflow. Use when the user asks to initialize, add, create or scaffold a Node.js, Express or JavaScript web app or API in a project.
+description: Create a starter Node.js (Express) web app for Azure App Service in src/<app-name>, with its resources added to the project's Bicep, a deployment script and a GitHub Actions workflow. Use when the user asks to initialize, add, create or scaffold a Node.js, Express or JavaScript web app or API in a project.
 ---
 
 # Node.js app init
@@ -22,16 +22,25 @@ Add a minimal Express 5 (Node.js 24 LTS) web app that can be deployed to App Ser
 | --- | --- |
 | `app/package.json.template` | `src/<app-name>/package.json` |
 | `app/server.js` | `src/<app-name>/server.js` |
-| `app.bicep` | `infra/<app-name>.bicep` |
-| `app.bicepparam` | `infra/<app-name>.bicepparam` |
 | `deploy-app.ps1` | `deploy/deploy-<app-name>.ps1` |
 | `app-deploy.yml` | `.github/workflows/<seq>-<app-name>.yml` |
 
-The Bicep creates a Linux App Service plan `asp-<project-abbr>`, shared by the project's web apps, and a web app `web-<project-abbr>-<app-name>`.
+The Bicep is not in this table, because it is merged into the project's own. See Infrastructure.
+
+## Infrastructure
+
+Integrate the app into the project's existing Bicep. Do not create a separate `infra/<app-name>.bicep`. `resources/app.bicep` and `resources/modules/web-app.bicep` show the resources and settings the app needs, and the structure to use.
+
+1. Find the entry point that `deploy/deploy.ps1` deploys, usually `infra/main.bicep` with `infra/main.bicepparam`. Read it and its modules, and follow their naming, parameters, tags and layout. If `infra/` has no Bicep, first copy `main.bicep` and `main.bicepparam` from the `sdlc-init` skill's `resources/`.
+2. Parameters: reuse the ones for the project code and region. Add `skuName` only if you declare the plan.
+3. Plan: reuse a Linux App Service plan if there is one. Otherwise declare `asp-<project-abbr>` once, to be shared by the project's web apps.
+4. Module: reuse a web app module if there is one, adding only the parameters this app needs, with defaults that leave existing apps unchanged. Otherwise copy `resources/modules/web-app.bicep` to `infra/modules/web-app.bicep`.
+5. Add one `module` block for the app, as in `resources/app.bicep`, with the web app name `web-<project-abbr>-<app-name>`. If the project names resources differently, follow it and set `$webAppName` in the deployment script to match.
 
 ## Rules
 
 - Never overwrite an existing file. If `src/<app-name>/` already has code, stop and ask for another name.
+- Edit existing Bicep in place, without changing the resources it already declares.
 - If a `*-<app-name>.yml` workflow exists, keep it and do not add another.
 - Never write secrets, subscription IDs, tenant IDs or client IDs into tracked files.
 - Do not deploy to Azure unless the user asks.
@@ -41,24 +50,27 @@ The Bicep creates a Linux App Service plan `asp-<project-abbr>`, shared by the p
 1. Collect the inputs.
 2. Use the `sdlc-config` skill to make sure `.sdlc/config.json` exists, and add `<app-name>` to `components`.
 3. Copy the files in the table, and replace `<app-name>` and `<seq>` in the copies. Leave other placeholders as they are. Remove `src/<app-name>/.gitkeep` if present.
-4. Make sure `.gitignore` has `node_modules/`, `publish/` and `.env`.
-5. Run `npm install` in `src/<app-name>` to create `package-lock.json`. It is committed, and the deployment needs it.
-6. Run the checks below and report the results.
-7. Tell the user what deployment needs:
+4. Add the app to the Bicep, as in Infrastructure. If `deploy/deploy.ps1` or `.github/workflows/10-infra.yml` is missing, copy it from the `resources/` of the `sdlc-az-deploy` skill (`deploy.ps1`) or the `sdlc-init` skill (`10-infra.yml`).
+5. Make sure `.gitignore` has `node_modules/`, `publish/` and `.env`.
+6. Run `npm install` in `src/<app-name>` to create `package-lock.json`. It is committed, and the deployment needs it.
+7. Run the checks below and report the results.
+8. Tell the user what deployment needs:
    - `project.abbr` set in `.sdlc/config.json`
    - a GitHub `dev` environment and an `AZURE_CREDENTIALS` secret, for a service principal with Contributor on the resource group
    - `environments.dev.location`, if the resource group does not exist yet (creating it needs subscription-level rights)
-   - the default `B1` plan is billed; to change it, set `param skuName` to the same value in every web app's param file
+   - the infrastructure deployed before the app; on a first push, rerun the app workflow if it ran before `10-infra` finished
+   - a new `B1` plan is billed; to change it, set `param skuName` in the Bicep param file
 
 ## Run and deploy
 
 ```pwsh
 npm --prefix src/<app-name> run dev      # http://localhost:3000
-./deploy/deploy-<app-name>.ps1           # needs az login
+./deploy/deploy.ps1                      # infrastructure, needs az login
+./deploy/deploy-<app-name>.ps1           # app code
 ```
 
 ## Checks
 
 - Run the app and request `/health`, if Node.js 24 or later is available.
-- Run `az bicep build-params --file infra/<app-name>.bicepparam --stdout`, if the Azure CLI is available.
+- Run `az bicep build-params --file infra/main.bicepparam --stdout` (or the project's param file), if the Azure CLI is available.
 - Search the new files, except `node_modules/`, for leftover `<app-name>` and `<seq>`.

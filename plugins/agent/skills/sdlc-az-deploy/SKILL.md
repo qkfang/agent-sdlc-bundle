@@ -71,7 +71,7 @@ For each `.github/workflows/*.yml` that deploys:
 
 - It has `workflow_dispatch`, and `environment` matches the GitHub environment.
 - It signs in with `azure/login@v3` and `creds: ${{ secrets.AZURE_CREDENTIALS }}`.
-- The script it runs exists, and `on.push.paths` covers the script, its Bicep and `.sdlc/config.json`.
+- The script it runs exists, and `on.push.paths` covers the script, what it deploys (the Bicep, or the app's `src/` folder) and `.sdlc/config.json`.
 - The files it needs are tracked by Git, such as `.sdlc/config.json` and `package-lock.json`. The runner is Linux, so the case of file names must match.
 
 ### 5. Run the workflows
@@ -94,6 +94,7 @@ For each `.github/workflows/*.yml` that deploys:
 | Login fails with `dummy`, `AADSTS700016` or `AADSTS7000215` | Secret is the dummy value, wrong or expired |
 | `No subscriptions found` or `AuthorizationFailed` | Service principal lacks Contributor on the resource group; a new role can take a few minutes |
 | `MissingSubscriptionRegistration` | Run the local deployment, or `az provider register --namespace <namespace>` |
+| `ResourceNotFound` for a web app | `10-infra` has not finished or failed, or `$webAppName` in the app script does not match the Bicep |
 
 ### 6. Report
 

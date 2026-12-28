@@ -11,16 +11,11 @@ if (-not $Environment) { $Environment = $config.defaultEnvironment }
 $target = $config.environments.$Environment
 if (-not $target) { throw "Environment '$Environment' is not in .sdlc/config.json." }
 
-if ((az group exists --name $target.resourceGroup) -eq 'false') {
-    if (-not $target.location) { throw "Set environments.$Environment.location in .sdlc/config.json." }
-    az group create --name $target.resourceGroup --location $target.location --output none
-}
-
-$outputs = az deployment group create `
-    --resource-group $target.resourceGroup `
-    --name $appName `
-    --parameters "$root/infra/$appName.bicepparam" `
-    --query properties.outputs --output json | ConvertFrom-Json
+# Must match the web app name in the Bicep.
+$webAppName = "web-$($config.project.abbr)-$appName"
+# Fails here if the web app does not exist yet: run deploy/deploy.ps1 first.
+$hostName = az webapp show --resource-group $target.resourceGroup --name $webAppName `
+    --query defaultHostName --output tsv
 
 $publish = "$root/publish/$appName"
 if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
@@ -29,9 +24,9 @@ Compress-Archive -Path "$publish/*" -DestinationPath "$publish.zip" -Force
 
 az webapp deploy `
     --resource-group $target.resourceGroup `
-    --name $outputs.webAppName.value `
+    --name $webAppName `
     --src-path "$publish.zip" `
     --type zip `
     --output none
 
-Write-Host "Deployed $appName to $($outputs.webAppUrl.value)"
+Write-Host "Deployed $appName to https://$hostName"
