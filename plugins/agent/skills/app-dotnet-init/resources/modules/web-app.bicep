@@ -29,4 +29,15 @@ resource web 'Microsoft.Web/sites@2024-11-01' = {
       healthCheckPath: '/health'
     }
   }
+
+  // Publishing needs an Entra sign-in, not a username and password.
+  resource ftpBasicAuth 'basicPublishingCredentialsPolicies' = {
+    name: 'ftp'
+    properties: { allow: false }
+  }
+
+  resource scmBasicAuth 'basicPublishingCredentialsPolicies' = {
+    name: 'scm'
+    properties: { allow: false }
+  }
 }

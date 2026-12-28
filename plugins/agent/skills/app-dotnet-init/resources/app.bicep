@@ -29,6 +29,6 @@ module webApp 'modules/web-app.bicep' = {
     location: location
     planId: plan.id
     linuxFxVersion: 'DOTNETCORE|10.0'
-    alwaysOn: skuName != 'F1'
+    alwaysOn: plan.sku.name != 'F1'
   }
 }

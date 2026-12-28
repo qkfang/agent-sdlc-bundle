@@ -33,7 +33,7 @@ Integrate the app into the project's existing Bicep. Do not create a separate `i
 
 1. Find the entry point that `deploy/deploy.ps1` deploys, usually `infra/main.bicep` with `infra/main.bicepparam`. Read it and its modules, and follow their naming, parameters, tags and layout. If `infra/` has no Bicep, first copy `main.bicep` and `main.bicepparam` from the `sdlc-init` skill's `resources/`.
 2. Parameters: reuse the ones for the project code and region. Add `skuName` only if you declare the plan.
-3. Plan: reuse a Linux App Service plan if there is one. Otherwise declare `asp-<project-abbr>` once, to be shared by the project's web apps.
+3. Plan: reuse a Linux App Service plan if there is one, and set `alwaysOn` from its SKU. Otherwise declare `asp-<project-abbr>` once, to be shared by the project's web apps.
 4. Module: reuse a web app module if there is one, adding only the parameters this app needs, with defaults that leave existing apps unchanged. Otherwise copy `resources/modules/web-app.bicep` to `infra/modules/web-app.bicep`.
 5. Add one `module` block for the app, as in `resources/app.bicep`, with the web app name `web-<project-abbr>-<app-name>`. If the project names resources differently, follow it and set `$webAppName` in the deployment script to match.
 

@@ -19,7 +19,7 @@ Get the project deployed to Azure twice, first from this machine and then from G
 
 | Template in `resources/` | Copy to | Does |
 | --- | --- | --- |
-| `deploy.ps1` | `deploy/deploy.ps1` | Deploys `infra/main.bicep`; `10-infra` calls it |
+| `deploy.ps1` | `deploy/deploy.ps1` | Deploys `infra/main.bicep` and prints its progress; `10-infra` calls it |
 | `setup-github.ps1` | `script/setup-github.ps1` | Creates the GitHub environment and a dummy secret |
 | `set-azure-secret.ps1` | `script/set-azure-secret.ps1` | Creates or reuses the service principal, and stores the real secret |
 
@@ -36,6 +36,7 @@ Its name is in `.sdlc/config.json`. If the key is missing, add it with the defau
 ## Rules
 
 - Never overwrite an existing file. If `deploy/deploy.ps1` exists, use it.
+- A Bicep deployment must show progress while it runs, locally and in GitHub Actions. If an existing `deploy/deploy.ps1` is silent, ask to update it from the template.
 - Never ask the user to paste a secret into the chat, and never print one or write it to a file.
 - Never overwrite an existing `AZURE_CREDENTIALS` secret with the dummy value.
 - Ask before the first Azure deployment (show the subscription and resource group, as resources are billed), and before committing and pushing.
@@ -52,7 +53,7 @@ Its name is in `.sdlc/config.json`. If the key is missing, add it with the defau
 
 1. Show `az account show` and the resource group, and ask the user to confirm.
 2. If the resource group exists, run `az deployment group what-if --resource-group <rg> --parameters infra/main.bicepparam`, and report any deletion or unexpected change before going on.
-3. Run `./deploy/deploy.ps1`, then each app's `./deploy/deploy-<app-name>.ps1`.
+3. Run `./deploy/deploy.ps1`, then each app's `./deploy/deploy-<app-name>.ps1`. `deploy.ps1` prints each resource's state, checking every 10 seconds. Do not hide that output, and tell the user the progress while it runs.
 4. Check that `az deployment group list --resource-group <rg> -o table` shows `Succeeded`, and that `/health` of each web app returns 200.
 
 Fix errors and rerun. Do not continue until the local deployment works.
