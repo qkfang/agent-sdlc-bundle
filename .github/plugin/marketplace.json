@@ -10,7 +10,7 @@
     {
       "name": "sdlc",
       "description": "Skills and agent that scaffold a new project with a standard SDLC folder structure and connect it to a private GitHub repository",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "source": "./plugins/sdlc"
     }
   ]

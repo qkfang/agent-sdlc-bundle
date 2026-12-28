@@ -1,3 +1,5 @@
 using './main.bicep'
 
-param projectAbbr = '<project-abbr>'
+var config = loadJsonContent('../.sdlc/config.json')
+
+param projectAbbr = config.project.abbr

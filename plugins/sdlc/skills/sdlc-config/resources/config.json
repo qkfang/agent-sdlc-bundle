@@ -1,0 +1,18 @@
+{
+  "$schema": "./config.schema.json",
+  "project": {
+    "name": "<project-name>",
+    "abbr": "<project-abbr>",
+    "description": "<description>"
+  },
+  "components": [],
+  "defaultEnvironment": "dev",
+  "environments": {
+    "dev": {
+      "resourceGroup": "rg-<project-abbr>",
+      "location": "",
+      "variables": {}
+    }
+  },
+  "variables": {}
+}
