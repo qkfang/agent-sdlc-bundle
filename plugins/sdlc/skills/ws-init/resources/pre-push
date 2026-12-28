@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "Push blocked: this workspace is local only." >&2
+exit 1

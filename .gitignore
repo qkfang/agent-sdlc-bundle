@@ -1,0 +1,60 @@
+# Environment files
+.env
+.env.*
+!.env.template
+!.env.example
+
+# Local app config and secrets
+appsettings.*.json
+!appsettings.template.json
+local.settings.json
+*.local.json
+secrets.json
+*.pfx
+*.pem
+*.key
+*.publishsettings
+.azure/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.python_packages/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+.npm/
+.pnpm-store/
+.yarn/cache/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+coverage/
+
+# .NET
+bin/
+obj/
+packages/
+*.nupkg
+*.snupkg
+.vs/
+*.user
+*.suo
+TestResults/
+
+# Build output and logs
+dist/
+build/
+out/
+publish/
+*.log

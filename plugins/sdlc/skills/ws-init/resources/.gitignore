@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+!.env.example
+local.settings.json
+secrets.json
+*.pfx
+*.pem
+
+# Office and OS temporary files
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+
+# App dependencies and build output
+src/**/node_modules/
+src/**/.venv/
+src/**/__pycache__/
+src/**/bin/
+src/**/obj/
+src/**/dist/
