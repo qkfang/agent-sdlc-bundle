@@ -4,7 +4,7 @@ A Copilot plugin marketplace that provides agent skills and agents for the softw
 
 ## Contents
 
-- `plugins/sdlc/`: the `sdlc` plugin
+- `plugins/agent/`: the `sdlc` plugin
   - `skills/`:
     - `sdlc-init`, which scaffolds a project's folder structure (`src`, `infra`, `deploy`, `script`, `spec`, GitHub Actions)
     - `ws-init`, which sets up a local-only workspace for document and presentation work (`input`, `staging`, `output`, `src/<app>`), with a local Git repository that is never pushed
@@ -27,7 +27,7 @@ copilot plugin install sdlc@agent-sdlc-bundle
 Local testing from a clone:
 
 ```
-copilot plugin install ./plugins/sdlc
+copilot plugin install ./plugins/agent
 ```
 
 To enable the plugin for every contributor in another repo, commit `.github/copilot/settings.json`:
@@ -47,5 +47,5 @@ To enable the plugin for every contributor in another repo, commit `.github/copi
 
 ## Adding a skill
 
-1. Create `plugins/sdlc/skills/<name>/SKILL.md` with `name` and `description` frontmatter. The `name` must match the directory name.
-2. Bump `version` in `plugins/sdlc/plugin.json` and in `.github/plugin/marketplace.json`.
+1. Create `plugins/agent/skills/<name>/SKILL.md` with `name` and `description` frontmatter. The `name` must match the directory name.
+2. Bump `version` in `plugins/agent/plugin.json` and in `.github/plugin/marketplace.json`.

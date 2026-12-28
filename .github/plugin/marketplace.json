@@ -8,10 +8,10 @@
   },
   "plugins": [
     {
-      "name": "sdlc",
+      "name": "agent",
       "description": "Skills and agent that scaffold a new project with a standard SDLC folder structure, add .NET or Node.js web apps and connect it to a private GitHub repository, or set up a local-only document workspace",
       "version": "0.6.0",
-      "source": "./plugins/sdlc"
+      "source": "./plugins/agent"
     }
   ]
 }
