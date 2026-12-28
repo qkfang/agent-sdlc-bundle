@@ -19,7 +19,7 @@ Get the project deployed to Azure twice, first from this machine and then from G
 
 | Template in `resources/` | Copy to | Does |
 | --- | --- | --- |
-| `deploy.ps1` | `deploy/deploy.ps1` | Deploys `infra/main.bicep` and prints its progress; `10-infra` calls it |
+| `deploy.ps1` | `deploy/deploy.ps1` | Deploys a Bicep param file (`-ParameterFile`, by default `infra/main.bicepparam`) and prints its progress; `10-infra` calls it |
 | `setup-github.ps1` | `script/setup-github.ps1` | Creates the GitHub environment and a dummy secret |
 | `set-azure-secret.ps1` | `script/set-azure-secret.ps1` | Creates or reuses the service principal, and stores the real secret |
 
@@ -52,7 +52,7 @@ Its name is in `.sdlc/config.json`. If the key is missing, add it with the defau
 ### 2. Deploy locally
 
 1. Show `az account show` and the resource group, and ask the user to confirm.
-2. If the resource group exists, run `az deployment group what-if --resource-group <rg> --parameters infra/main.bicepparam`, and report any deletion or unexpected change before going on.
+2. If the resource group exists, run `az deployment group what-if --resource-group <rg> --parameters infra/main.bicepparam`, and report any deletion or unexpected change before going on. For an environment other than the default, set `$env:DEPLOY_ENVIRONMENT` first, in the same command.
 3. Run `./deploy/deploy.ps1`, then each app's `./deploy/deploy-<app-name>.ps1`. `deploy.ps1` prints each resource's state, checking every 10 seconds. Do not hide that output, and tell the user the progress while it runs.
 4. Check that `az deployment group list --resource-group <rg> -o table` shows `Succeeded`, and that `/health` of each web app returns 200.
 
@@ -70,7 +70,7 @@ Fix errors and rerun. Do not continue until the local deployment works.
 
 For each `.github/workflows/*.yml` that deploys:
 
-- It has `workflow_dispatch`, and `environment` matches the GitHub environment.
+- It has `workflow_dispatch` with an `environment` input, `dev` by default. The job uses that GitHub environment and passes `-Environment` to the script.
 - It signs in with `azure/login@v3` and `creds: ${{ secrets.AZURE_CREDENTIALS }}`.
 - The script it runs exists, and `on.push.paths` covers the script, what it deploys (the Bicep, or the app's `src/` folder) and `.sdlc/config.json`.
 - The files it needs are tracked by Git, such as `.sdlc/config.json` and `package-lock.json`. The runner is Linux, so the case of file names must match.
@@ -80,7 +80,7 @@ For each `.github/workflows/*.yml` that deploys:
 1. Show the changes, ask the user, then commit and push. A workflow can only be started once its file is on the default branch.
 2. Take the workflows in number order, `10-infra` first, and finish one before the next:
    - If the push already started a run, watch that one. Starting another would cancel it.
-   - Otherwise, run `gh workflow run <file> --ref <branch>`.
+   - Otherwise, run `gh workflow run <file> --ref <branch>`, adding `-f environment=<env>` for an environment other than `dev`.
 
    ```pwsh
    gh run list --workflow <file> --limit 3 --json databaseId,event,headSha,status,conclusion,url

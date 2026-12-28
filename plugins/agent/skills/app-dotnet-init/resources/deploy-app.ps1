@@ -13,6 +13,7 @@ if (-not $target) { throw "Environment '$Environment' is not in .sdlc/config.jso
 
 # Must match the web app name in the Bicep.
 $webAppName = "web-$($config.project.abbr)-$appName"
+if ($target.variables.ENV) { $webAppName += "-$($target.variables.ENV)" }
 # Fails here if the web app does not exist yet: run deploy/deploy.ps1 first.
 $hostName = az webapp show --resource-group $target.resourceGroup --name $webAppName `
     --query defaultHostName --output tsv

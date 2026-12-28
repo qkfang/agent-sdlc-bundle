@@ -25,6 +25,7 @@ Keep the project's settings in one file, `.sdlc/config.json`, so scripts, Bicep 
 | `environments.<env>.resourceGroup` | Resource group of that environment | `rg-<project-abbr>` for `dev`; suggest `rg-<project-abbr>-<env>` for others |
 | `environments.<env>.location` | Azure region | Leave `""` |
 | `environments.<env>.variables` | Settings that differ per environment | `{}` |
+| `environments.<env>.variables.ENV` | Suffix of resource names, for example `test` gives `log-<project-abbr>-test` | Leave `""`, which leaves it out |
 | `variables` | Settings shared by all environments | `{}` |
 | `variables.AZURE_SERVICE_PRINCIPAL` | Name of the service principal GitHub Actions signs in with | `sp-github-01` |
 
@@ -52,7 +53,7 @@ Keep the project's settings in one file, `.sdlc/config.json`, so scripts, Bicep 
    If a workflow deploys from that file, add `.sdlc/config.json` to its `paths`. If a hardcoded value differs from the config, ask which one is right.
 6. If `docs/sdlc/rules.md` exists and does not mention `.sdlc/config.json`, add a rule to read project settings from it.
 
-Changing `project.abbr` or a resource group after a deployment creates new resources instead of renaming the old ones. Tell the user before you change either.
+Changing `project.abbr`, `ENV` or a resource group after a deployment creates new resources instead of renaming the old ones. Tell the user before you change either.
 
 ## Reading values
 

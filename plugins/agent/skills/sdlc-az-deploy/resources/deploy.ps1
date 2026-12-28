@@ -1,5 +1,8 @@
 #Requires -Version 7.4
-param([string]$Environment)
+param(
+    [string]$Environment,
+    [string]$ParameterFile = 'infra/main.bicepparam'
+)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -9,6 +12,8 @@ $config = Get-Content "$root/.sdlc/config.json" -Raw | ConvertFrom-Json
 if (-not $Environment) { $Environment = $config.defaultEnvironment }
 $target = $config.environments.$Environment
 if (-not $target) { throw "Environment '$Environment' is not in .sdlc/config.json." }
+# Read by the Bicep param file.
+$env:DEPLOY_ENVIRONMENT = $Environment
 
 $group = $target.resourceGroup
 if ((az group exists --name $group) -eq 'false') {
@@ -41,11 +46,11 @@ function Show-Operations([string]$ResourceGroup, [string]$Deployment) {
     }
 }
 
-Write-Step "Deploying main.bicep to $group"
+Write-Step "Deploying $ParameterFile to $group"
 az deployment group create `
     --resource-group $group `
     --name main `
-    --parameters "$root/infra/main.bicepparam" `
+    --parameters ([IO.Path]::Combine($root, $ParameterFile)) `
     --no-wait `
     --output none
 
@@ -59,7 +64,7 @@ do {
 
 if ($state -ne 'Succeeded') {
     az deployment group show --resource-group $group --name main --query properties.error
-    throw "Deployment of main.bicep to $group ended as $state."
+    throw "Deployment of $ParameterFile to $group ended as $state."
 }
 
-Write-Step "Deployed main.bicep to $group"
+Write-Step "Deployed $ParameterFile to $group"

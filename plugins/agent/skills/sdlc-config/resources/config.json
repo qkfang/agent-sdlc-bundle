@@ -11,7 +11,9 @@
     "dev": {
       "resourceGroup": "rg-<project-abbr>",
       "location": "",
-      "variables": {}
+      "variables": {
+        "ENV": ""
+      }
     }
   },
   "variables": {

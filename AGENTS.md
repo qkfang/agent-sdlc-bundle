@@ -6,8 +6,6 @@ Copilot plugin marketplace with SDLC skills and agents. The plugin is in `plugin
 
 Applies to code, skills, agents, templates, docs and replies.
 
-- Do only what was asked. No extra features, files, options or abstractions.
-- Prefer editing an existing file over adding one.
 - Write short, direct sentences. State each rule once. Cut filler and long notes.
 - Be specific: exact names, paths and commands.
 - Comment only where the code needs clarification.
@@ -18,5 +16,25 @@ Applies to code, skills, agents, templates, docs and replies.
 - Files a skill copies into a project go in its `resources/`. Name project manifests `*.template`.
 - `resources/modules/web-app.bicep` is identical in `app-dotnet-init` and `app-node-init`. Change both.
 - When the plugin changes, bump `version` in both `plugins/agent/plugin.json` and `.github/plugin/marketplace.json`.
-- When a skill or agent is added, renamed or removed, update `README.md`.
+- When a skill or agent is added, renamed or removed, update `README.md` and [Skills](#skills). When a skill's options change, update [Skills](#skills).
 - Never commit secrets, subscription IDs, tenant IDs or client IDs.
+
+## Skills
+
+Listed in process order. Only run the steps the project needs.
+
+| Step | Skill | Does | Options |
+| --- | --- | --- | --- |
+| 1. Set up | `sdlc-init` | Scaffolds the project folders, example Bicep and `10-infra` workflow | Project name, abbreviation, components under `src/` |
+| 1. Set up | `sdlc-config` | Saves project settings in `.sdlc/config.json` | Description, environments (default `dev`), resource group, region, variables such as `ENV` |
+| 1. Set up | `gh-repo-init` | Creates a private GitHub repository and connects the folder | Owner: your account or an organization |
+| 2. Define | `pdlc-doc` | Writes business requirements in `docs/00-business.md` | Business document only, or with the `sdlc-doc` files |
+| 3. Build | `app-dotnet-init` | Adds a .NET 10 web app, its Bicep, deployment script and workflow | App name; plan SKU (new plan is `B1`) |
+| 3. Build | `app-node-init` | Same for Node.js 24 with Express 5 | App name; plan SKU (new plan is `B1`) |
+| 3. Build | `iac-bicep` | Adds or consolidates Bicep, with one deployment script and workflow | Modules: `log`, `network`, `storage`, `web-app`, `vm` or your own; a param file per environment |
+| 4. Deploy | `sp-az-mcap-init` | For MCAP subscriptions: records their rules in the project's `AGENTS.md` | None |
+| 4. Deploy | `sdlc-az-deploy` | Deploys locally, sets up GitHub, then runs and verifies the workflows | Environment; service principal (default `sp-github-01`); secret set by script or by an admin |
+| 5. Document | `sdlc-doc` | Updates requirement, design, current state and future state in `docs/` | None |
+| Separate | `ws-init` | Sets up a local-only workspace for documents and presentations, instead of steps 1–5 | Workspace name, helper apps under `src/` |
+
+Agent `ag-sdlc-init` runs step 1.
