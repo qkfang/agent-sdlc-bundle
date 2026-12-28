@@ -5,8 +5,10 @@ A Copilot plugin marketplace that provides agent skills and agents for the softw
 ## Contents
 
 - `plugins/sdlc/`: the `sdlc` plugin
-  - `skills/`: `sdlc-init`, which scaffolds a project's folder structure (`src`, `infra`, `deploy`, `script`, `spec`, GitHub Actions)
-  - `agents/`: `ag-sdlc-init`, which sets up a new project with the `sdlc-init` skill
+  - `skills/`:
+    - `sdlc-init`, which scaffolds a project's folder structure (`src`, `infra`, `deploy`, `script`, `spec`, GitHub Actions)
+    - `github-repo-init`, which creates a private GitHub repository named after the local folder with the GitHub MCP server, and connects the folder to it
+  - `agents/`: `ag-sdlc-init`, which sets up a new project with the `sdlc-init` and `github-repo-init` skills
 - `.github/plugin/marketplace.json`: marketplace catalog
 
 ## Install
