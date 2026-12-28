@@ -56,7 +56,7 @@ If the user names no components, create `src/` only.
 5. Copy `resources/10-infra.yml` from this skill's folder to `.github/workflows/10-infra.yml`, as-is. Do not overwrite an existing file.
 6. Copy `resources/main.bicep` and `resources/main.bicepparam` from this skill's folder to `infra/`, as-is. The param file reads the abbreviation from `.sdlc/config.json`. Do not overwrite existing files, and skip both if either exists.
 7. Copy `resources/.gitignore` from this skill's folder to `.gitignore` in the repository root. If the file exists, append the missing entries instead of overwriting it. Then create `README.md`.
-8. Run the checks below and report the results. Tell the user that `10-infra` needs `deploy/deploy.ps1`, a `dev` environment, and an `AZURE_CREDENTIALS` secret before it can run.
+8. Run the checks below and report the results. Tell the user that `10-infra` needs `deploy/deploy.ps1`, a `dev` environment, and an `AZURE_CREDENTIALS` secret before it can run, and that the `sdlc-az-deploy` skill sets these up.
 9. If the folder has no `origin` remote, use the `gh-repo-init` skill next to create a private GitHub repository and connect the folder, unless the user does not want one.
 
 ## Content guidance

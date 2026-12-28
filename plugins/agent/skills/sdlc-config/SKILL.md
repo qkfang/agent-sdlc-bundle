@@ -26,6 +26,7 @@ Keep the project's settings in one file, `.sdlc/config.json`, so scripts, Bicep 
 | `environments.<env>.location` | Azure region | Leave `""` |
 | `environments.<env>.variables` | Settings that differ per environment | `{}` |
 | `variables` | Settings shared by all environments | `{}` |
+| `variables.AZURE_SERVICE_PRINCIPAL` | Name of the service principal GitHub Actions signs in with | `sp-github-01` |
 
 ## Rules
 

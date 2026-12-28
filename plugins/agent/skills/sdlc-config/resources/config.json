@@ -14,5 +14,7 @@
       "variables": {}
     }
   },
-  "variables": {}
+  "variables": {
+    "AZURE_SERVICE_PRINCIPAL": "sp-github-01"
+  }
 }

@@ -43,4 +43,4 @@ If the tool is not available, stop and tell the user how to enable it. Do not fa
 - `git remote -v` shows the new repository.
 - After a push, `git ls-remote --heads origin` lists the current branch.
 - Report the repository URL and that it is private.
-- If `.github/workflows/10-infra.yml` was pushed to `main`, tell the user that its run fails until `deploy/deploy.ps1`, a `dev` environment, and an `AZURE_CREDENTIALS` secret exist.
+- If `.github/workflows/10-infra.yml` was pushed to `main`, tell the user that its run fails until `deploy/deploy.ps1`, a `dev` environment, and an `AZURE_CREDENTIALS` secret exist. The `sdlc-az-deploy` skill sets these up.
