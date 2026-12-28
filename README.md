@@ -4,7 +4,7 @@ A Copilot plugin marketplace that provides agent skills and agents for the softw
 
 ## Contents
 
-- `plugins/agent/`: the `sdlc` plugin
+- `plugins/agent/`: the `agent` plugin
   - `skills/`:
     - `sdlc-init`, which scaffolds a project's folder structure (`src`, `infra`, `deploy`, `script`, `spec`, GitHub Actions)
     - `ws-init`, which sets up a local-only workspace for document and presentation work (`input`, `staging`, `output`, `src/<app>`), with a local Git repository that is never pushed
@@ -13,6 +13,7 @@ A Copilot plugin marketplace that provides agent skills and agents for the softw
     - `app-dotnet-init`, which creates a starter .NET web app for App Service in `src/<app-name>`, with its resources added to the project's Bicep, a deployment script and a GitHub Actions workflow
     - `app-node-init`, which does the same for a Node.js (Express) web app
     - `sdlc-az-deploy`, which deploys the Bicep locally, creates the GitHub `dev` environment and `AZURE_CREDENTIALS` secret, and runs and verifies the GitHub Actions workflows
+    - `sp-az-mcap-init`, which records the MCAP subscription rules (no API keys, one-day `SecurityControl=Ignore` tag) in the project's `AGENTS.md`
     - `pdlc-doc`, which keeps the product's business requirements in `docs/00-business.md`, then uses `sdlc-doc` when needed
     - `sdlc-doc`, which creates and updates the requirement, solution design, current state and future state files in `docs/`, based on the implementation and recent development
   - `agents/`: `ag-sdlc-init`, which sets up a new project with the `sdlc-init`, `sdlc-config` and `gh-repo-init` skills
@@ -24,7 +25,7 @@ Copilot CLI:
 
 ```
 copilot plugin marketplace add qkfang/agent-sdlc-bundle
-copilot plugin install sdlc@agent-sdlc-bundle
+copilot plugin install agent@agent-sdlc-bundle
 ```
 
 Local testing from a clone:
@@ -43,7 +44,7 @@ To enable the plugin for every contributor in another repo, commit `.github/copi
     }
   },
   "enabledPlugins": {
-    "sdlc@agent-sdlc-bundle": true
+    "agent@agent-sdlc-bundle": true
   }
 }
 ```
