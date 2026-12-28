@@ -10,7 +10,7 @@ A Copilot plugin marketplace that provides agent skills and agents for the softw
     - `ws-init`, which sets up a local-only workspace for document and presentation work (`input`, `staging`, `output`, `src/<app>`), with a local Git repository that is never pushed
     - `gh-repo-init`, which creates a private GitHub repository named after the local folder with the GitHub MCP server, and connects the folder to it
     - `sdlc-config`, which keeps the project's settings (name, abbreviation, description, resource groups, variables) in `.sdlc/config.json`
-    - `app-net-init`, which creates a starter .NET web app for App Service in `src/<app-name>`, with its Bicep, deployment script and GitHub Actions workflow
+    - `app-dotnet-init`, which creates a starter .NET web app for App Service in `src/<app-name>`, with its Bicep, deployment script and GitHub Actions workflow
     - `app-node-init`, which does the same for a Node.js (Express) web app
   - `agents/`: `ag-sdlc-init`, which sets up a new project with the `sdlc-init`, `sdlc-config` and `gh-repo-init` skills
 - `.github/plugin/marketplace.json`: marketplace catalog

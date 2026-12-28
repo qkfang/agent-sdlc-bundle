@@ -1,5 +1,5 @@
 ---
-name: app-net-init
+name: app-dotnet-init
 description: Create a starter .NET web app for Azure App Service in src/<app-name>, with its Bicep, deployment script and GitHub Actions workflow. Use when the user asks to initialize, add, create or scaffold a .NET, ASP.NET Core or C# web app or API in a project.
 ---
 
