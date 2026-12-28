@@ -1,6 +1,6 @@
 ---
 name: sdlc-az-deploy
-description: Set up and test a project's Azure deployment end to end. Deploys the Bicep locally with a script, creates the GitHub dev environment and AZURE_CREDENTIALS secret for a service principal (default sp-github-01), then runs and verifies the GitHub Actions workflows. Use when the user asks to set up, test, verify or fix an Azure deployment, CI/CD or a GitHub Actions deployment.
+description: Set up and test a project's Azure deployment end to end. Deploys the Bicep locally with a script, creates the AZURE_CREDENTIALS GitHub secret for a service principal (default sp-github-01), then runs and verifies the GitHub Actions workflows. Use when the user asks to set up, test, verify or fix an Azure deployment, CI/CD or a GitHub Actions deployment.
 ---
 
 # SDLC Azure deploy
@@ -19,8 +19,8 @@ Get the project deployed to Azure twice, first from this machine and then from G
 
 | Template in `resources/` | Copy to | Does |
 | --- | --- | --- |
-| `deploy.ps1` | `deploy/deploy.ps1` | Deploys a Bicep param file (`-ParameterFile`, by default `infra/main.bicepparam`) and prints its progress; `10-infra` calls it |
-| `setup-github.ps1` | `script/setup-github.ps1` | Creates the GitHub environment and a dummy secret |
+| `deploy.ps1` | `deploy/deploy.ps1` | Deploys a Bicep param file (`-ParameterFile`, by default `infra/main.bicepparam`) and prints its progress; `10-infra` calls it. `main.<env>.bicepparam` deploys to environment `<env>` |
+| `setup-github.ps1` | `script/setup-github.ps1` | Creates a dummy secret; with `-Environment`, also that GitHub environment |
 | `set-azure-secret.ps1` | `script/set-azure-secret.ps1` | Creates or reuses the service principal, and stores the real secret |
 
 ## Service principal
@@ -52,25 +52,27 @@ Its name is in `.sdlc/config.json`. If the key is missing, add it with the defau
 ### 2. Deploy locally
 
 1. Show `az account show` and the resource group, and ask the user to confirm.
-2. If the resource group exists, run `az deployment group what-if --resource-group <rg> --parameters infra/main.bicepparam`, and report any deletion or unexpected change before going on. For an environment other than the default, set `$env:DEPLOY_ENVIRONMENT` first, in the same command.
+2. If the resource group exists, run `az deployment group what-if --resource-group <rg> --parameters infra/main.bicepparam`, and report any deletion or unexpected change before going on.
 3. Run `./deploy/deploy.ps1`, then each app's `./deploy/deploy-<app-name>.ps1`. `deploy.ps1` prints each resource's state, checking every 10 seconds. Do not hide that output, and tell the user the progress while it runs.
 4. Check that `az deployment group list --resource-group <rg> -o table` shows `Succeeded`, and that `/health` of each web app returns 200.
 
 Fix errors and rerun. Do not continue until the local deployment works.
 
+For another environment, use `infra/main.<env>.bicepparam` in `what-if`, pass `-ParameterFile` with it to the deployment scripts, and pass `-Environment <env>` to the setup scripts below.
+
 ### 3. Set up GitHub
 
-1. Run `./script/setup-github.ps1`. It creates the environment (`dev` by default) and, if there is no `AZURE_CREDENTIALS`, sets a dummy value. Where environments are not available, it uses a repository secret.
+1. Run `./script/setup-github.ps1`. If there is no `AZURE_CREDENTIALS`, it sets a dummy repository secret. With `-Environment <env>`, it creates that GitHub environment and sets its secret; where environments are not available, it uses a repository secret.
 2. Ask the user to set the real value in their own terminal, then wait for the answer:
    - `./script/set-azure-secret.ps1`, which needs the right to register apps and to assign roles on the resource group, or
-   - if an admin manages the service principal, `gh secret set AZURE_CREDENTIALS --env dev` and paste, at the prompt, the JSON with `clientId`, `clientSecret`, `subscriptionId` and `tenantId`. Leave out `--env dev` if a repository secret is used. The admin also grants Contributor on the resource group.
-3. Check `gh secret list --env dev` (without `--env` for a repository secret). The value cannot be read back, so the workflow run is the real test.
+   - if an admin manages the service principal, `gh secret set AZURE_CREDENTIALS` and paste, at the prompt, the JSON with `clientId`, `clientSecret`, `subscriptionId` and `tenantId`. Add `--env <env>` for an environment secret. The admin also grants Contributor on the resource group.
+3. Check `gh secret list` (with `--env <env>` for an environment secret). The value cannot be read back, so the workflow run is the real test.
 
 ### 4. Check the workflows
 
 For each `.github/workflows/*.yml` that deploys:
 
-- It has `workflow_dispatch` with an `environment` input, `dev` by default. The job uses that GitHub environment and passes `-Environment` to the script.
+- It has `workflow_dispatch`. A job for the default environment has no `environment` and passes `infra/main.bicepparam` to the script. A job for another environment has `environment: <env>` and passes `infra/main.<env>.bicepparam`.
 - It signs in with `azure/login@v3` and `creds: ${{ secrets.AZURE_CREDENTIALS }}`.
 - The script it runs exists, and `on.push.paths` covers the script, what it deploys (the Bicep, or the app's `src/` folder) and `.sdlc/config.json`.
 - The files it needs are tracked by Git, such as `.sdlc/config.json` and `package-lock.json`. The runner is Linux, so the case of file names must match.
@@ -80,7 +82,7 @@ For each `.github/workflows/*.yml` that deploys:
 1. Show the changes, ask the user, then commit and push. A workflow can only be started once its file is on the default branch.
 2. Take the workflows in number order, `10-infra` first, and finish one before the next:
    - If the push already started a run, watch that one. Starting another would cancel it.
-   - Otherwise, run `gh workflow run <file> --ref <branch>`, adding `-f environment=<env>` for an environment other than `dev`.
+   - Otherwise, run `gh workflow run <file> --ref <branch>`.
 
    ```pwsh
    gh run list --workflow <file> --limit 3 --json databaseId,event,headSha,status,conclusion,url
@@ -99,4 +101,4 @@ For each `.github/workflows/*.yml` that deploys:
 
 ### 6. Report
 
-Give the result of the local deployment, the GitHub environment and secret, each workflow run with its URL, and each app URL. Say plainly if anything is not yet verified, for example when the secret is still the dummy value.
+Give the result of the local deployment, the GitHub secret and any environment, each workflow run with its URL, and each app URL. Say plainly if anything is not yet verified, for example when the secret is still the dummy value.

@@ -1,5 +1,6 @@
 #Requires -Version 7.4
 # Puts real service principal credentials in the AZURE_CREDENTIALS secret. The client secret is never printed or saved.
+# Without -Environment it is the repository secret, for the default environment in .sdlc/config.json.
 param([string]$Environment)
 
 $ErrorActionPreference = 'Stop'
@@ -7,9 +8,9 @@ $PSNativeCommandUseErrorActionPreference = $true
 
 $root = Split-Path $PSScriptRoot
 $config = Get-Content "$root/.sdlc/config.json" -Raw | ConvertFrom-Json
-if (-not $Environment) { $Environment = $config.defaultEnvironment }
-$target = $config.environments.$Environment
-if (-not $target) { throw "Environment '$Environment' is not in .sdlc/config.json." }
+$configName = if ($Environment) { $Environment } else { $config.defaultEnvironment }
+$target = $config.environments.$configName
+if (-not $target) { throw "Environment '$configName' is not in .sdlc/config.json." }
 $name = $target.variables.AZURE_SERVICE_PRINCIPAL ?? $config.variables.AZURE_SERVICE_PRINCIPAL ?? 'sp-github-01'
 
 Push-Location $root
@@ -17,11 +18,13 @@ try {
     # Check GitHub access before creating any credential.
     $repo = gh repo view --json nameWithOwner --jq .nameWithOwner
     $environments = @()
-    try { $environments = @(gh api "repos/$repo/environments" --paginate --jq '.environments[].name') } catch {}
+    if ($Environment) {
+        try { $environments = @(gh api "repos/$repo/environments" --paginate --jq '.environments[].name') } catch {}
+    }
     $secretScope = @(if ($Environment -in $environments) { '--env', $Environment })
 
     if ((az group exists --name $target.resourceGroup) -eq 'false') {
-        throw "Resource group $($target.resourceGroup) does not exist. Run ./deploy/deploy.ps1 first."
+        throw "Resource group $($target.resourceGroup) does not exist. Deploy it first with ./deploy/deploy.ps1 and the param file of '$configName'."
     }
     $scope = az group show --name $target.resourceGroup --query id --output tsv
     $account = az account show --output json | ConvertFrom-Json
@@ -44,7 +47,7 @@ try {
         }
         # Without --append, the reset deletes the secrets that other repositories use.
         $clientSecret = az ad app credential reset --id $clientId --append `
-            --display-name "$($config.project.name)-$Environment" --query password --output tsv
+            --display-name "$($config.project.name)-$configName" --query password --output tsv
     }
 
     [ordered]@{

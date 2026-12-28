@@ -1,5 +1,6 @@
 #Requires -Version 7.4
-# Creates the GitHub environment and a dummy AZURE_CREDENTIALS secret. Never overwrites a secret.
+# Creates a dummy AZURE_CREDENTIALS secret. Never overwrites a secret.
+# Without -Environment it is a repository secret; with it, a secret of that GitHub environment, which is created.
 param([string]$Environment)
 
 $ErrorActionPreference = 'Stop'
@@ -7,24 +8,25 @@ $PSNativeCommandUseErrorActionPreference = $true
 
 $root = Split-Path $PSScriptRoot
 $config = Get-Content "$root/.sdlc/config.json" -Raw | ConvertFrom-Json
-if (-not $Environment) { $Environment = $config.defaultEnvironment }
-if (-not $config.environments.$Environment) { throw "Environment '$Environment' is not in .sdlc/config.json." }
+if ($Environment -and -not $config.environments.$Environment) { throw "Environment '$Environment' is not in .sdlc/config.json." }
 
 Push-Location $root
 try {
     $repo = gh repo view --json nameWithOwner --jq .nameWithOwner
 
     $hasEnvironment = $false
-    try {
-        $hasEnvironment = $Environment -in @(gh api "repos/$repo/environments" --paginate --jq '.environments[].name')
-        # Only create a missing one, so the settings of an existing environment are not touched.
-        if (-not $hasEnvironment) {
-            gh api --method PUT "repos/$repo/environments/$Environment" --silent
-            $hasEnvironment = $true
+    if ($Environment) {
+        try {
+            $hasEnvironment = $Environment -in @(gh api "repos/$repo/environments" --paginate --jq '.environments[].name')
+            # Only create a missing one, so the settings of an existing environment are not touched.
+            if (-not $hasEnvironment) {
+                gh api --method PUT "repos/$repo/environments/$Environment" --silent
+                $hasEnvironment = $true
+            }
+            Write-Host "GitHub environment '$Environment' exists in $repo."
+        } catch {
+            Write-Warning "Could not create environment '$Environment', so a repository secret is used. Private repositories need GitHub Pro, Team or Enterprise for environments."
         }
-        Write-Host "GitHub environment '$Environment' exists in $repo."
-    } catch {
-        Write-Warning "Could not create environment '$Environment', so a repository secret is used. Private repositories need GitHub Pro, Team or Enterprise for environments."
     }
     $secretScope = @(if ($hasEnvironment) { '--env', $Environment })
 

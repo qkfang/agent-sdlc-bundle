@@ -12,8 +12,8 @@ Keep all of a project's infrastructure in one place: one entry point, values in 
 ```
 infra/
   main.bicep                    parameters and module blocks
-  main.bicepparam               the values
-  main.<env>.bicepparam         only if an environment needs other values
+  main.bicepparam               the values, for the default environment
+  main.<env>.bicepparam         one per extra environment, only if needed
   modules/<name>.bicep          one per concern
 deploy/deploy.ps1               the only infrastructure deployment script
 .github/workflows/10-infra.yml  the only infrastructure workflow
@@ -42,23 +42,30 @@ Give any other service its own module, such as `key-vault.bicep` or `sql.bicep`.
 - Project settings come from `.sdlc/config.json` with `loadJsonContent`. Do not repeat them as literals.
 - Secrets are `@secure()` parameters, read with `readEnvironmentVariable('NAME')` without a default. The workflow sets `NAME` in `env` from a GitHub secret.
 
-## Resource names and environments
+## Environments and resource names
 
-- Names are `<type>-<project-abbr>`, ending with `-<env>` when the `env` parameter is set. It is blank by default. Storage accounts take no hyphens.
-- `env` comes from `environments.<env>.variables.ENV` in `.sdlc/config.json`. The param file picks the environment from `DEPLOY_ENVIRONMENT`, which `deploy.ps1` sets, so one param file serves all environments.
-- App deployment scripts build names the same way.
+- Names are `<type>-<project-abbr>`, ending with `-<env>` when the param file sets `env`. Storage accounts take no hyphens.
+- `infra/main.bicepparam` is the default and does not set `env`. It deploys to `defaultEnvironment` of `.sdlc/config.json`, and its jobs use no GitHub `environment`.
+- `infra/main.<env>.bicepparam` sets `param env = '<env>'` and deploys to `environments.<env>`.
+- Scripts and workflows take the param file, not an environment name.
+
+To add an environment, such as `test`, only when the user needs it:
+
+1. Add `environments.test`, with `resourceGroup` and `location`, to `.sdlc/config.json`.
+2. Copy `infra/main.bicepparam` to `infra/main.test.bicepparam`, add `param env = 'test'` and change the values that differ.
+3. In each deployment workflow, copy the `deploy` job as `deploy-test`, add `environment: test` and pass `-ParameterFile infra/main.test.bicepparam`. Move it to its own workflow if it should not run on every push.
+4. Use the `sdlc-az-deploy` skill to deploy it and set up its GitHub environment.
 
 ## Script and workflow
 
-- `deploy/deploy.ps1` comes from `resources/deploy.ps1` of the `sdlc-az-deploy` skill. It takes `-Environment`, by default `defaultEnvironment`, and `-ParameterFile`, by default `infra/main.bicepparam`.
-- `.github/workflows/10-infra.yml` comes from `resources/10-infra.yml` of the `sdlc-init` skill. It has an `environment` input, `dev` by default, and runs `./deploy/deploy.ps1 -Environment $env:ENVIRONMENT -ParameterFile infra/main.bicepparam`.
-- Use `main.<env>.bicepparam` only for values other than `env` that differ. It then needs its own `-ParameterFile`.
+- `deploy/deploy.ps1` comes from `resources/deploy.ps1` of the `sdlc-az-deploy` skill. It takes `-ParameterFile`, by default `infra/main.bicepparam`.
+- `.github/workflows/10-infra.yml` comes from `resources/10-infra.yml` of the `sdlc-init` skill. It runs `./deploy/deploy.ps1 -ParameterFile infra/main.bicepparam`.
 - If a script or workflow already exists, edit it to match instead of adding another.
 - Move other steps of the old scripts, such as role setup or data seeding, into `deploy/`. Never drop them.
 
 ## Rules
 
-- Consolidating must not change what is deployed. Keep resource names, types, API versions, SKUs, properties, tags, conditions and resource groups. If existing names include the environment, set `ENV` so that they stay the same.
+- Consolidating must not change what is deployed. Keep resource names, types, API versions, SKUs, properties, tags, conditions and resource groups. If existing names include the environment, set `env` in the param file so that they stay the same.
 - Inside a module, `deployment().name` changes. Keep the inputs of `uniqueString()` and `guid()` so that names stay the same.
 - Keep the deployment scope. For resources in another resource group, set `scope` on the module. If the files mix subscription and resource group scope, ask.
 - Ask before moving or deleting files. Never delete Azure resources.

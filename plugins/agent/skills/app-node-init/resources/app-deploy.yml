@@ -8,25 +8,17 @@ on:
       - deploy/deploy-<app-name>.ps1
       - .sdlc/config.json
   workflow_dispatch:
-    inputs:
-      environment:
-        description: Environment in .sdlc/config.json and GitHub
-        type: string
-        default: dev
 
 permissions:
   contents: read
 
 concurrency:
-  group: <seq>-<app-name>-${{ inputs.environment || 'dev' }}
+  group: <seq>-<app-name>
   cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment || 'dev' }}
-    env:
-      ENVIRONMENT: ${{ inputs.environment || 'dev' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -41,4 +33,4 @@ jobs:
 
       - name: Deploy app
         shell: pwsh
-        run: ./deploy/deploy-<app-name>.ps1 -Environment $env:ENVIRONMENT
+        run: ./deploy/deploy-<app-name>.ps1 -ParameterFile infra/main.bicepparam

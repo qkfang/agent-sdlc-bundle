@@ -1,19 +1,16 @@
 #Requires -Version 7.4
-param(
-    [string]$Environment,
-    [string]$ParameterFile = 'infra/main.bicepparam'
-)
+[CmdletBinding()]
+param([string]$ParameterFile = 'infra/main.bicepparam')
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
 $root = Split-Path $PSScriptRoot
 $config = Get-Content "$root/.sdlc/config.json" -Raw | ConvertFrom-Json
-if (-not $Environment) { $Environment = $config.defaultEnvironment }
+# main.<env>.bicepparam deploys to <env>, main.bicepparam to the default environment.
+$Environment = if ((Split-Path $ParameterFile -Leaf) -match '^main\.(.+)\.bicepparam$') { $Matches[1] } else { $config.defaultEnvironment }
 $target = $config.environments.$Environment
 if (-not $target) { throw "Environment '$Environment' is not in .sdlc/config.json." }
-# Read by the Bicep param file.
-$env:DEPLOY_ENVIRONMENT = $Environment
 
 $group = $target.resourceGroup
 if ((az group exists --name $group) -eq 'false') {

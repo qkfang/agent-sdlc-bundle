@@ -13,7 +13,7 @@ A Copilot plugin marketplace that provides agent skills and agents for the softw
     - `app-dotnet-init`, which creates a starter .NET web app for App Service in `src/<app-name>`, with its resources added to the project's Bicep, a deployment script and a GitHub Actions workflow
     - `app-node-init`, which does the same for a Node.js (Express) web app
     - `iac-bicep`, which consolidates a project's Bicep, infrastructure scripts and workflows into `infra/main.bicep`, Bicep param files, modules, one deployment script and one workflow
-    - `sdlc-az-deploy`, which deploys the Bicep locally, creates the GitHub `dev` environment and `AZURE_CREDENTIALS` secret, and runs and verifies the GitHub Actions workflows
+    - `sdlc-az-deploy`, which deploys the Bicep locally, creates the `AZURE_CREDENTIALS` GitHub secret, and runs and verifies the GitHub Actions workflows
     - `sp-az-mcap-init`, which records the MCAP subscription rules (no API keys, one-day `SecurityControl=Ignore` tag) in the project's `AGENTS.md`
     - `pdlc-doc`, which keeps the product's business requirements in `docs/00-business.md`, then uses `sdlc-doc` when needed
     - `sdlc-doc`, which creates and updates the requirement, solution design, current state and future state files in `docs/`, based on the implementation and recent development

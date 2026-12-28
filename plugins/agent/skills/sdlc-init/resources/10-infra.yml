@@ -9,25 +9,17 @@ on:
       - deploy/deploy.ps1
       - .sdlc/config.json
   workflow_dispatch:
-    inputs:
-      environment:
-        description: Environment in .sdlc/config.json and GitHub
-        type: string
-        default: dev
 
 permissions:
   contents: read
 
 concurrency:
-  group: 10-infra-${{ inputs.environment || 'dev' }}
+  group: 10-infra
   cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment || 'dev' }}
-    env:
-      ENVIRONMENT: ${{ inputs.environment || 'dev' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -38,4 +30,4 @@ jobs:
 
       - name: Deploy infrastructure
         shell: pwsh
-        run: ./deploy/deploy.ps1 -Environment $env:ENVIRONMENT -ParameterFile infra/main.bicepparam
+        run: ./deploy/deploy.ps1 -ParameterFile infra/main.bicepparam

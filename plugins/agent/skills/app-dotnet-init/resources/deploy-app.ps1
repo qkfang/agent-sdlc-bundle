@@ -1,5 +1,6 @@
 #Requires -Version 7.4
-param([string]$Environment)
+[CmdletBinding()]
+param([string]$ParameterFile = 'infra/main.bicepparam')
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -7,13 +8,15 @@ $PSNativeCommandUseErrorActionPreference = $true
 $appName = '<app-name>'
 $root = Split-Path $PSScriptRoot
 $config = Get-Content "$root/.sdlc/config.json" -Raw | ConvertFrom-Json
-if (-not $Environment) { $Environment = $config.defaultEnvironment }
+# main.<env>.bicepparam deploys to <env>, main.bicepparam to the default environment.
+$Environment = if ((Split-Path $ParameterFile -Leaf) -match '^main\.(.+)\.bicepparam$') { $Matches[1] } else { $config.defaultEnvironment }
 $target = $config.environments.$Environment
 if (-not $target) { throw "Environment '$Environment' is not in .sdlc/config.json." }
 
 # Must match the web app name in the Bicep.
 $webAppName = "web-$($config.project.abbr)-$appName"
-if ($target.variables.ENV) { $webAppName += "-$($target.variables.ENV)" }
+$parameters = Get-Content ([IO.Path]::Combine($root, $ParameterFile)) -Raw
+if ($parameters -match "(?m)^param env = '([^']+)'") { $webAppName += "-$($Matches[1])" }
 # Fails here if the web app does not exist yet: run deploy/deploy.ps1 first.
 $hostName = az webapp show --resource-group $target.resourceGroup --name $webAppName `
     --query defaultHostName --output tsv
