@@ -1,9 +1,9 @@
 ---
-name: github-repo-init
+name: gh-repo-init
 description: Create a private GitHub repository named after the local folder with the GitHub MCP server, and connect the folder to it. Use when the user asks to create, initialize or publish a GitHub repository for a local project, or after sdlc-init when the folder has no origin remote.
 ---
 
-# GitHub repo init
+# GH repo init
 
 Create a private repository on GitHub with the same name as the local folder, and connect the folder to it.
 
