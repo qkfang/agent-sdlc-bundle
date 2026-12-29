@@ -17,7 +17,7 @@ Applies to code, skills, agents, templates, docs and replies.
 - `resources/modules/web-app.bicep` is identical in `app-dotnet-init` and `app-node-init`. Change both.
 - When the plugin changes, bump `version` in both `plugins/agent/plugin.json` and `.github/plugin/marketplace.json`.
 - When a skill or agent is added, renamed or removed, update `README.md` and [Skills](#skills). When a skill's options change, update [Skills](#skills).
-- Never commit secrets, subscription IDs, tenant IDs or client IDs.
+- Never commit secrets, subscription IDs, tenant IDs or client IDs. The one exception is the subscription ID in the default `AZURE_CREDENTIALS_KEYVAULT`.
 
 ## Skills
 
@@ -33,7 +33,7 @@ Listed in process order. Only run the steps the project needs.
 | 3. Build | `app-node-init` | Same for Node.js 24 with Express 5 | App name; plan SKU (new plan is `B1`) |
 | 3. Build | `iac-bicep` | Adds or consolidates Bicep, with one deployment script and workflow | Modules: `log`, `network`, `storage`, `web-app`, `vm` or your own; `main.<env>.bicepparam` per extra environment (none by default) |
 | 4. Deploy | `sp-az-mcap-init` | For MCAP subscriptions: records their rules in the project's `AGENTS.md` | None |
-| 4. Deploy | `sdlc-az-deploy` | Deploys locally, sets up GitHub, then runs and verifies the workflows | Environment; service principal (default `sp-github-01`); secret from Key Vault, by script or by an admin |
+| 4. Deploy | `sdlc-az-deploy` | Deploys locally, sets up GitHub, then runs and verifies the workflows | Environment; service principal (default `sp-github-01`), Key Vault holding its credential (default `kv-mcm`) |
 | 4. Deploy | `sdlc-az-rbac` | Gives the GitHub service principal Contributor and User Access Administrator (no privileged roles) on the resource group | Environment; resource group; service principal (default `sp-github-01`) |
 | 5. Document | `sdlc-doc` | Updates requirement, design, current state and future state in `docs/` | None |
 | Separate | `ws-init` | Sets up a local-only workspace for documents and presentations, instead of steps 1–5 | Workspace name, helper apps under `src/` |

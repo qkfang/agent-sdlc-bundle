@@ -16,6 +16,7 @@
     }
   },
   "variables": {
-    "AZURE_SERVICE_PRINCIPAL": "sp-github-01"
+    "AZURE_SERVICE_PRINCIPAL": "sp-github-01",
+    "AZURE_CREDENTIALS_KEYVAULT": "/subscriptions/ec393ab8-9125-4b62-9772-2588207ebc95/resourceGroups/rg-my-common/providers/Microsoft.KeyVault/vaults/kv-mcm"
   }
 }

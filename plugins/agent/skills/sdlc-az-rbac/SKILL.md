@@ -16,7 +16,7 @@ Give the service principal that GitHub Actions signs in with these roles on the 
 
 - PowerShell 7.4 or later, and Azure CLI signed in with `az login`.
 - Owner, User Access Administrator or Role Based Access Control Administrator on the resource group.
-- The resource group and the service principal exist. If not, use the `sdlc-az-deploy` skill.
+- The resource group and the service principal exist. To create the resource group, use the `sdlc-az-deploy` skill.
 
 ## Script
 

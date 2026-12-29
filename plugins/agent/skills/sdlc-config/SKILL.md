@@ -28,13 +28,13 @@ Keep the project's settings in one file, `.sdlc/config.json`, so scripts, Bicep 
 | `environments.<env>.variables` | Settings that differ per environment | `{}` |
 | `variables` | Settings shared by all environments | `{}` |
 | `variables.AZURE_SERVICE_PRINCIPAL` | Name of the service principal GitHub Actions signs in with | `sp-github-01` |
-| `variables.AZURE_CREDENTIALS_KEYVAULT` | Key Vault holding its credentials, see `sdlc-az-deploy` | None |
+| `variables.AZURE_CREDENTIALS_KEYVAULT` | Full resource ID, not the name, of the Key Vault holding its credentials, see `sdlc-az-deploy` | `/subscriptions/ec393ab8-9125-4b62-9772-2588207ebc95/resourceGroups/rg-my-common/providers/Microsoft.KeyVault/vaults/kv-mcm` |
 
 ## Rules
 
 - Never invent `project.abbr`.
 - Resource group names use the full `project.name`, never `project.abbr`.
-- Never write secrets, connection strings, subscription IDs, tenant IDs or client IDs into `.sdlc/`. Put them in GitHub secrets, Key Vault, or an untracked `.env` file.
+- Never write secrets, connection strings, subscription IDs, tenant IDs or client IDs into `.sdlc/`. Put them in GitHub secrets, Key Vault, or an untracked `.env` file. The one exception is the subscription ID in `AZURE_CREDENTIALS_KEYVAULT`.
 - Do not add new top-level keys. Custom settings go in `variables`, named in `UPPER_SNAKE_CASE`.
 - Change only what the user asked for, and keep the other values.
 

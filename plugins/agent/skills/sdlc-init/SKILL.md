@@ -44,7 +44,7 @@ If the user names no components, create `src/` only.
 
 - Never overwrite an existing file. Add what is missing and report what was skipped.
 - Put an empty `.gitkeep` in each folder that has no other file, because Git does not track empty folders.
-- Never write secrets, subscription IDs, tenant IDs or client IDs into tracked files. The one exception is the `oauthClientId` in `.mcp.json`, which is Microsoft's public Work IQ client and is needed to sign in.
+- Never write secrets, subscription IDs, tenant IDs or client IDs into tracked files. The exceptions are the `oauthClientId` in `.mcp.json`, which is Microsoft's public Work IQ client and is needed to sign in, and the subscription ID in `AZURE_CREDENTIALS_KEYVAULT` in `.sdlc/config.json`.
 - Do not create application code, dependency manifests, tests, scripts, or other Bicep files and workflows.
 
 ## Steps
