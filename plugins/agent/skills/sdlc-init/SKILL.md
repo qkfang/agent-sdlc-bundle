@@ -29,6 +29,7 @@ Never invent `<project-abbr>`. Leave the placeholder in place until the user sup
   deploy/                 deployment scripts
   docs/sdlc/rules.md      copied from resources/rules.md
   infra/                  main.bicep and main.bicepparam, copied from resources/
+                          (baseline: Log Analytics workspace and Application Insights)
   script/                 local helper scripts
   spec/                   data contracts (schemas and examples)
   src/<component>/        one folder per component

@@ -67,6 +67,7 @@ For another environment, use `infra/main.<env>.bicepparam` in `what-if`, pass `-
    - `./script/set-azure-secret.ps1`, which needs the right to register apps and to assign roles on the resource group, or
    - if an admin manages the service principal, `gh secret set AZURE_CREDENTIALS` and paste, at the prompt, the JSON with `clientId`, `clientSecret`, `subscriptionId` and `tenantId`. Add `--env <env>` for an environment secret. The admin also grants Contributor on the resource group.
 3. Check `gh secret list` (with `--env <env>` for an environment secret). The value cannot be read back, so the workflow run is the real test.
+4. If the Bicep assigns roles (`Microsoft.Authorization/roleAssignments`), Contributor is not enough: use the `sdlc-az-rbac` skill before running the workflows.
 
 ### 4. Check the workflows
 
@@ -96,6 +97,7 @@ For each `.github/workflows/*.yml` that deploys:
 | --- | --- |
 | Login fails with `dummy`, `AADSTS700016` or `AADSTS7000215` | Secret is the dummy value, wrong or expired |
 | `No subscriptions found` or `AuthorizationFailed` | Service principal lacks Contributor on the resource group; a new role can take a few minutes |
+| `AuthorizationFailed` on `Microsoft.Authorization/roleAssignments/write` | The Bicep assigns roles; use the `sdlc-az-rbac` skill |
 | `MissingSubscriptionRegistration` | Run the local deployment, or `az provider register --namespace <namespace>` |
 | `ResourceNotFound` for a web app | `10-infra` has not finished or failed, or `$webAppName` in the app script does not match the Bicep |
 
