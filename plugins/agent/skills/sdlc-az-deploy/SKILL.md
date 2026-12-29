@@ -20,32 +20,32 @@ Get the project deployed to Azure twice, first from this machine and then from G
 | Template in `resources/` | Copy to | Does |
 | --- | --- | --- |
 | `deploy.ps1` | `deploy/deploy.ps1` | Deploys a Bicep param file (`-ParameterFile`, by default `infra/main.bicepparam`) and prints its progress; `10-infra` calls it. `main.<env>.bicepparam` deploys to environment `<env>` |
-| `set-azure-secret.ps1` | `script/set-azure-secret.ps1` | Copies the shared credential from Key Vault to the `AZURE_CREDENTIALS` secret; in `env` mode, also creates the GitHub environment |
+| `set-azure-secret.ps1` | `script/set-azure-secret.ps1` | Copies the shared credential from Key Vault to the `AZURE_CREDENTIALS` GitHub secret |
 
 ## Shared credential
 
-The Azure credential for all projects is in Key Vault, by default `kv-mcm` (resource group `rg-my-common`). The secret is `AZURE-CREDENTIALS-<service principal>`, holding the JSON with `clientId`, `clientSecret`, `subscriptionId` and `tenantId`. Read its value and set it as the GitHub secret. Never create a service principal or a client secret instead.
+All projects share one credential in Key Vault: the secret `AZURE-CREDENTIALS-<service principal>`, holding the JSON with `clientId`, `clientSecret`, `subscriptionId` and `tenantId`. `set-azure-secret.ps1` reads it and sets the GitHub secret without printing it, so run it yourself. Never create a service principal or a client secret instead.
 
-`az login` needs `Key Vault Secrets User` on the vault; `Owner` alone cannot read secrets in an RBAC vault. Ask before assigning the role.
+The script reads these from `environments.<env>.variables`, then `variables`, in `.sdlc/config.json`:
 
-The service principal name and the vault's full resource ID are in `.sdlc/config.json`. If a key is missing, add it with the default:
+| Variable | Default |
+| --- | --- |
+| `AZURE_SERVICE_PRINCIPAL` | `sp-github-01` |
+| `AZURE_CREDENTIALS_KEYVAULT` | `/subscriptions/ec393ab8-9125-4b62-9772-2588207ebc95/resourceGroups/rg-my-common/providers/Microsoft.KeyVault/vaults/kv-mcm` |
 
-```json
-"variables": {
-  "AZURE_SERVICE_PRINCIPAL": "sp-github-01",
-  "AZURE_CREDENTIALS_KEYVAULT": "/subscriptions/ec393ab8-9125-4b62-9772-2588207ebc95/resourceGroups/rg-my-common/providers/Microsoft.KeyVault/vaults/kv-mcm"
-}
-```
+The vault is given by its full resource ID, not its name. No other IDs, and no secrets, go in the config.
 
-If `AZURE_CREDENTIALS_KEYVAULT` is only a vault name, replace it with the ID from `az keyvault show --name <vault> --query id --output tsv`.
-
-`environments.<env>.variables` overrides them for one environment. No other IDs, and no secrets, go in the config.
+| Script error | Fix |
+| --- | --- |
+| `full resource ID` | Set the ID from `az keyvault show --name <vault> --query id --output tsv` |
+| `ForbiddenByRbac` | `az login` needs `Key Vault Secrets User` on the vault; `Owner` alone cannot read secrets. Ask before assigning the role |
+| `SecretNotFound` or `needs JSON with` | Ask the user to fix the secret in the vault, then run the script again |
 
 ## Rules
 
 - Never overwrite an existing file. If `deploy/deploy.ps1` exists, use it.
 - A Bicep deployment must show progress while it runs, locally and in GitHub Actions. If an existing `deploy/deploy.ps1` is silent, ask to update it from the template.
-- If an existing `script/set-azure-secret.ps1` does not take the vault's resource ID from `AZURE_CREDENTIALS_KEYVAULT`, ask to update it from the template.
+- If an existing `script/set-azure-secret.ps1` differs from the template, show the difference and ask to update it.
 - Never ask the user to paste a secret into the chat, and never print one or write it to a file.
 - Ask before the first Azure deployment (show the subscription and resource group, as resources are billed), and before committing and pushing.
 - Do not delete Azure resources, app registrations or role assignments.
@@ -70,12 +70,7 @@ For another environment (`env` mode only), use `infra/main.<env>.bicepparam` in 
 
 ### 3. Set up GitHub
 
-`environmentMode` decides where the script puts the secret:
-
-- `single`: a repository secret.
-- `env`: a secret of the GitHub environment `-Environment` (default `defaultEnvironment`), which it creates. Where environments are not available, a repository secret.
-
-1. Run `./script/set-azure-secret.ps1` yourself; it prints no secret. If the Key Vault secret is missing or a dummy value, ask the user to set it in the vault, then run the script again.
+1. Run `./script/set-azure-secret.ps1`. In `single` mode it sets a repository secret. In `env` mode it creates the GitHub environment `-Environment` (default `defaultEnvironment`) and sets its secret, or a repository secret where environments are not available.
 2. Check `gh secret list` (with `--env <env>` in `env` mode). The value cannot be read back, so the workflow run is the real test.
 3. The script assigns no roles. If the service principal has no Contributor on the resource group, or the Bicep assigns roles (`Microsoft.Authorization/roleAssignments`), use the `sdlc-az-rbac` skill before running the workflows.
 
