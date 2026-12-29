@@ -16,6 +16,7 @@ Ask the user for anything you cannot infer from the request or the existing repo
 | `<project-name>` | Project name, kebab-case | `my-project` |
 | `<project-abbr>` | Short code the user provides, used in resource names | `<project-abbr>` until the user gives one |
 | Components | Names of the folders under `src/` | `api`, `web` |
+| Environment mode | `environmentMode`: `single` for no GitHub environments and repository secrets, `env` for a GitHub environment and secrets per environment | `single` unless the user wants environments |
 
 Never invent `<project-abbr>`. Leave the placeholder in place until the user supplies a value.
 
@@ -54,7 +55,7 @@ If the user names no components, create `src/` only.
 4. Copy `resources/.mcp.json` from this skill's folder to `.mcp.json` in the repository root, as-is. If the file exists, add the missing servers to its `mcpServers` object instead of overwriting it. The servers are remote GitHub (which `gh-repo-init` uses to create the repository), Microsoft Learn, and Work IQ (Microsoft 365 data, needs a work account that the tenant allows).
    - Do not create `.vscode/mcp.json`, which is deprecated. If the project already has one, leave it and tell the user to migrate it to `.mcp.json`.
    - If only `.github/mcp.json` exists, also copy its servers into the new `.mcp.json`, because Copilot CLI ignores `.github/mcp.json` when `.mcp.json` is beside it.
-5. Copy `resources/10-infra.yml` from this skill's folder to `.github/workflows/10-infra.yml`, as-is. Do not overwrite an existing file.
+5. Copy `resources/10-infra.yml` from this skill's folder to `.github/workflows/10-infra.yml`, as-is. In `env` mode, add `environment: <defaultEnvironment>` to its `deploy` job. Do not overwrite an existing file.
 6. Copy `resources/main.bicep` and `resources/main.bicepparam` from this skill's folder to `infra/`, as-is. The param file reads the abbreviation from `.sdlc/config.json`. Do not overwrite existing files, and skip both if either exists.
 7. Copy `resources/.gitignore` from this skill's folder to `.gitignore` in the repository root. If the file exists, append the missing entries instead of overwriting it. Then create `README.md`.
 8. Run the checks below and report the results. Tell the user that `10-infra` needs `deploy/deploy.ps1` and an `AZURE_CREDENTIALS` secret before it can run, and that the `sdlc-az-deploy` skill sets these up.

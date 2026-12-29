@@ -9,7 +9,7 @@ A Copilot plugin marketplace that provides agent skills and agents for the softw
     - `sdlc-init`, which scaffolds a project's folder structure (`src`, `infra`, `deploy`, `script`, `spec`, GitHub Actions), with a Log Analytics workspace and Application Insights as the baseline Bicep
     - `ws-init`, which sets up a local-only workspace for document and presentation work (`input`, `staging`, `output`, `src/<app>`), with a local Git repository that is never pushed
     - `gh-repo-init`, which creates a private GitHub repository named after the local folder with the GitHub MCP server, and connects the folder to it
-    - `sdlc-config`, which keeps the project's settings (name, abbreviation, description, resource groups, variables) in `.sdlc/config.json`
+    - `sdlc-config`, which keeps the project's settings (name, abbreviation, description, environment mode, resource groups, variables) in `.sdlc/config.json`
     - `app-dotnet-init`, which creates a starter .NET web app for App Service in `src/<app-name>`, with its resources added to the project's Bicep, a deployment script and a GitHub Actions workflow
     - `app-node-init`, which does the same for a Node.js (Express) web app
     - `iac-bicep`, which consolidates a project's Bicep, infrastructure scripts and workflows into `infra/main.bicep`, Bicep param files, modules, one deployment script and one workflow

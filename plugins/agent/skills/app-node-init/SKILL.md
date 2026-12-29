@@ -43,6 +43,7 @@ Integrate the app into the project's existing Bicep. Do not create a separate `i
 - Edit existing Bicep in place, without changing the resources it already declares.
 - If a `*-<app-name>.yml` workflow exists, keep it and do not add another.
 - For each `infra/main.<env>.bicepparam`, the app workflow has a job for that environment, as in `10-infra`.
+- In `env` mode (`environmentMode` in the config), every job sets `environment`, including `environment: <defaultEnvironment>` for the default.
 - Never write secrets, subscription IDs, tenant IDs or client IDs into tracked files.
 - Do not deploy to Azure unless the user asks.
 
@@ -57,7 +58,7 @@ Integrate the app into the project's existing Bicep. Do not create a separate `i
 7. Run the checks below and report the results.
 8. Tell the user what deployment needs:
    - `project.abbr` set in `.sdlc/config.json`
-   - an `AZURE_CREDENTIALS` repository secret, for a service principal with Contributor on the resource group
+   - an `AZURE_CREDENTIALS` secret (repository, or per GitHub environment in `env` mode), for a service principal with Contributor on the resource group
    - `environments.dev.location`, if the resource group does not exist yet (creating it needs subscription-level rights)
    - the infrastructure deployed before the app; on a first push, rerun the app workflow if it ran before `10-infra` finished
    - a new `B1` plan is billed; to change it, set `param skuName` in the Bicep param file

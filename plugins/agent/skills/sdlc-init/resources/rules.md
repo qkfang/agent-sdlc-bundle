@@ -5,6 +5,7 @@ These rules apply to every change in this repository.
 - Keep description simple and precise, don't write too much notes
 - Use Bicep param file
 - Project settings (name, abbreviation, resource groups, variables) live in `.sdlc/config.json`. Read them from there instead of hardcoding them.
+- `environmentMode` in the config is `single` (repository secrets, no job sets `environment`) or `env` (every job sets `environment`, with its own secrets).
 
 - Never write secrets, subscription IDs, tenant IDs or client IDs into tracked files. Use GitHub secrets, Key Vault, or an untracked `.env` file.
 - Workflows only run tests and call `deploy/*.ps1`. Deployment logic lives in the scripts.

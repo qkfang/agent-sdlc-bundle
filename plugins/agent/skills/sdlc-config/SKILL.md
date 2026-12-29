@@ -1,6 +1,6 @@
 ---
 name: sdlc-config
-description: Create or update the repository configuration file .sdlc/config.json, which holds the project name, abbreviation, description, components, resource groups, regions and variables. Use when the user asks to set up, show or change project settings, environment variables or configuration, such as the resource group name or project abbreviation, or when sdlc-init needs these values.
+description: Create or update the repository configuration file .sdlc/config.json, which holds the project name, abbreviation, description, components, environment mode, resource groups, regions and variables. Use when the user asks to set up, show or change project settings, environment variables or configuration, such as the resource group name or project abbreviation, or when sdlc-init needs these values.
 ---
 
 # SDLC config
@@ -21,12 +21,14 @@ Keep the project's settings in one file, `.sdlc/config.json`, so scripts, Bicep 
 | `project.abbr` | Short code used in resource names | Ask; keep `<project-abbr>` until the user gives one |
 | `project.description` | One sentence on what the project does | Take it from `README.md`, or ask; keep `<description>` |
 | `components` | Folder names under `src/` | `[]` |
+| `environmentMode` | `single`: no GitHub environments, repository secrets. `env`: a GitHub environment and secrets per environment, including the default | `env` if workflows set `environment` or `environments` has more than one key, else `single` |
 | `defaultEnvironment` | Environment used when none is named | `dev` |
 | `environments.<env>.resourceGroup` | Resource group of that environment | `rg-<project-name>` for `dev`; suggest `rg-<project-name>-<env>` for others |
 | `environments.<env>.location` | Azure region | Leave `""` |
 | `environments.<env>.variables` | Settings that differ per environment | `{}` |
 | `variables` | Settings shared by all environments | `{}` |
 | `variables.AZURE_SERVICE_PRINCIPAL` | Name of the service principal GitHub Actions signs in with | `sp-github-01` |
+| `variables.AZURE_CREDENTIALS_KEYVAULT` | Key Vault holding its credentials, see `sdlc-az-deploy` | None |
 
 ## Rules
 
@@ -66,6 +68,6 @@ $environment.resourceGroup
 ## Checks
 
 - Run `Get-Content .sdlc/config.json -Raw | Test-Json -SchemaFile .sdlc/config.schema.json` in PowerShell 7.
-- Check that `defaultEnvironment` is a key in `environments`.
+- Check that `defaultEnvironment` is a key in `environments`, and the only key in `single` mode.
 - Check that `git check-ignore .sdlc/config.json` prints nothing.
 - Report the values that are set and the placeholders that are still open.

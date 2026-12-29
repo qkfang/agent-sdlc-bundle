@@ -20,8 +20,8 @@ Get the project deployed to Azure twice, first from this machine and then from G
 | Template in `resources/` | Copy to | Does |
 | --- | --- | --- |
 | `deploy.ps1` | `deploy/deploy.ps1` | Deploys a Bicep param file (`-ParameterFile`, by default `infra/main.bicepparam`) and prints its progress; `10-infra` calls it. `main.<env>.bicepparam` deploys to environment `<env>` |
-| `setup-github.ps1` | `script/setup-github.ps1` | Creates a dummy secret; with `-Environment`, also that GitHub environment |
-| `set-azure-secret.ps1` | `script/set-azure-secret.ps1` | Creates or reuses the service principal, and stores the real secret |
+| `setup-github.ps1` | `script/setup-github.ps1` | Creates a dummy secret; in `env` mode, also the GitHub environment |
+| `set-azure-secret.ps1` | `script/set-azure-secret.ps1` | Stores the real secret, from Key Vault or by creating or reusing the service principal |
 
 ## Service principal
 
@@ -32,6 +32,8 @@ Its name is in `.sdlc/config.json`. If the key is missing, add it with the defau
 ```
 
 `environments.<env>.variables.AZURE_SERVICE_PRINCIPAL` overrides it for one environment. Only the name goes in the config, never IDs or secrets.
+
+If its credentials are already in Key Vault, set `AZURE_CREDENTIALS_KEYVAULT` to the vault name in the same way. The secret is `AZURE-CREDENTIALS-<service principal>`, holding the JSON with `clientId`, `clientSecret`, `subscriptionId` and `tenantId`. `az login` needs `Key Vault Secrets User` on the vault; `Owner` alone cannot read secrets in an RBAC vault. Ask before assigning the role.
 
 ## Rules
 
@@ -46,7 +48,7 @@ Its name is in `.sdlc/config.json`. If the key is missing, add it with the defau
 
 ### 1. Prepare
 
-1. Use the `sdlc-config` skill to check that `project.abbr` is set, and `environments.<env>.location` if the resource group does not exist. Add `AZURE_SERVICE_PRINCIPAL`.
+1. Use the `sdlc-config` skill to check that `environmentMode` and `project.abbr` are set, and `environments.<env>.location` if the resource group does not exist. Add `AZURE_SERVICE_PRINCIPAL`.
 2. Copy the files in the table.
 
 ### 2. Deploy locally
@@ -58,22 +60,28 @@ Its name is in `.sdlc/config.json`. If the key is missing, add it with the defau
 
 Fix errors and rerun. Do not continue until the local deployment works.
 
-For another environment, use `infra/main.<env>.bicepparam` in `what-if`, pass `-ParameterFile` with it to the deployment scripts, and pass `-Environment <env>` to the setup scripts below.
+For another environment (`env` mode only), use `infra/main.<env>.bicepparam` in `what-if`, pass `-ParameterFile` with it to the deployment scripts, and pass `-Environment <env>` to the setup scripts below.
 
 ### 3. Set up GitHub
 
-1. Run `./script/setup-github.ps1`. If there is no `AZURE_CREDENTIALS`, it sets a dummy repository secret. With `-Environment <env>`, it creates that GitHub environment and sets its secret; where environments are not available, it uses a repository secret.
-2. Ask the user to set the real value in their own terminal, then wait for the answer:
+`environmentMode` decides where the scripts put the secret:
+
+- `single`: a repository secret.
+- `env`: a secret of the GitHub environment `-Environment` (default `defaultEnvironment`), which they create. Where environments are not available, a repository secret.
+
+1. Run `./script/setup-github.ps1`. If there is no `AZURE_CREDENTIALS`, it sets a dummy secret.
+2. With `AZURE_CREDENTIALS_KEYVAULT`, run `./script/set-azure-secret.ps1` yourself; it prints no secret. It assigns no roles, so use the `sdlc-az-rbac` skill if the service principal has none on the resource group. Otherwise, ask the user to set the real value in their own terminal, then wait for the answer:
    - `./script/set-azure-secret.ps1`, which needs the right to register apps and to assign roles on the resource group, or
-   - if an admin manages the service principal, `gh secret set AZURE_CREDENTIALS` and paste, at the prompt, the JSON with `clientId`, `clientSecret`, `subscriptionId` and `tenantId`. Add `--env <env>` for an environment secret. The admin also grants Contributor on the resource group.
-3. Check `gh secret list` (with `--env <env>` for an environment secret). The value cannot be read back, so the workflow run is the real test.
+   - if an admin manages the service principal, `gh secret set AZURE_CREDENTIALS` and paste, at the prompt, the JSON with `clientId`, `clientSecret`, `subscriptionId` and `tenantId`.    Add `--env <env>` in `env` mode. The admin also grants Contributor on the resource group.
+   3. Check `gh secret list` (with `--env <env>` in `env` mode). The value cannot be read back, so the workflow run is the real test.
 4. If the Bicep assigns roles (`Microsoft.Authorization/roleAssignments`), Contributor is not enough: use the `sdlc-az-rbac` skill before running the workflows.
 
 ### 4. Check the workflows
 
 For each `.github/workflows/*.yml` that deploys:
 
-- It has `workflow_dispatch`. A job for the default environment has no `environment` and passes `infra/main.bicepparam` to the script. A job for another environment has `environment: <env>` and passes `infra/main.<env>.bicepparam`.
+- It has `workflow_dispatch`. In `single` mode, no job has `environment`. In `env` mode, every job has `environment: <env>`, including the default environment's.
+- A job passes `infra/main.bicepparam` to the script for the default environment, and `infra/main.<env>.bicepparam` for another.
 - It signs in with `azure/login@v3` and `creds: ${{ secrets.AZURE_CREDENTIALS }}`.
 - The script it runs exists, and `on.push.paths` covers the script, what it deploys (the Bicep, or the app's `src/` folder) and `.sdlc/config.json`.
 - The files it needs are tracked by Git, such as `.sdlc/config.json` and `package-lock.json`. The runner is Linux, so the case of file names must match.

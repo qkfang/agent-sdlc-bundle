@@ -45,13 +45,14 @@ Give any other service its own module, such as `key-vault.bicep` or `sql.bicep`.
 ## Environments and resource names
 
 - Names are `<type>-<project-abbr>`, ending with `-<env>` when the param file sets `env`. Storage accounts take no hyphens. The resource group is the exception: `rg-<project-name>`, set in `.sdlc/config.json`.
-- `infra/main.bicepparam` is the default and does not set `env`. It deploys to `defaultEnvironment` of `.sdlc/config.json`, and its jobs use no GitHub `environment`.
+- `infra/main.bicepparam` is the default and does not set `env`. It deploys to `defaultEnvironment` of `.sdlc/config.json`.
 - `infra/main.<env>.bicepparam` sets `param env = '<env>'` and deploys to `environments.<env>`.
 - Scripts and workflows take the param file, not an environment name.
+- `environmentMode` in the config: in `single`, no job sets a GitHub `environment`; in `env`, every job does, including `environment: <defaultEnvironment>` for the default.
 
 To add an environment, such as `test`, only when the user needs it:
 
-1. Add `environments.test`, with `resourceGroup` and `location`, to `.sdlc/config.json`.
+1. In `.sdlc/config.json`, set `environmentMode` to `env` and add `environments.test`, with `resourceGroup` and `location`. If the mode was `single`, add `environment: <defaultEnvironment>` to the existing deployment jobs.
 2. Copy `infra/main.bicepparam` to `infra/main.test.bicepparam`, add `param env = 'test'` and change the values that differ.
 3. In each deployment workflow, copy the `deploy` job as `deploy-test`, add `environment: test` and pass `-ParameterFile infra/main.test.bicepparam`. Move it to its own workflow if it should not run on every push.
 4. Use the `sdlc-az-deploy` skill to deploy it and set up its GitHub environment.
