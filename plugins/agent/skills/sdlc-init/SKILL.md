@@ -27,6 +27,7 @@ Never invent `<project-abbr>`. Leave the placeholder in place until the user sup
   .github/workflows/      CI workflows, with 10-infra.yml copied from resources/
   .mcp.json               copied from resources/.mcp.json
   .sdlc/                  project settings, created by the sdlc-config skill
+  AGENTS.md               copied from resources/AGENTS.md, so agents read the rules
   deploy/                 deployment scripts
   docs/sdlc/rules.md      copied from resources/rules.md
   infra/                  main.bicep and main.bicepparam, copied from resources/
@@ -34,6 +35,7 @@ Never invent `<project-abbr>`. Leave the placeholder in place until the user sup
   script/                 local helper scripts
   spec/                   data contracts (schemas and examples)
   src/<component>/        one folder per component
+  test/<component>.Tests/ tests, added with each app by the app-*-init skills
   .gitignore              copied from resources/.gitignore
   README.md
 ```
@@ -51,7 +53,7 @@ If the user names no components, create `src/` only.
 
 1. Inspect the target folder and collect the inputs above.
 2. Create the folders in the structure above, then use the `sdlc-config` skill to create `.sdlc/config.json` with the inputs.
-3. Copy `resources/rules.md` from this skill's folder to `docs/sdlc/rules.md`. Replace `<project-name>`, and `<project-abbr>` if the user gave a value. Do not overwrite an existing file.
+3. Copy `resources/rules.md` from this skill's folder to `docs/sdlc/rules.md`. Replace `<project-name>`, and `<project-abbr>` if the user gave a value. Do not overwrite an existing file. Then copy `resources/AGENTS.md` to `AGENTS.md` in the repository root; if it exists and does not mention `docs/sdlc/rules.md`, append that line.
 4. Copy `resources/.mcp.json` from this skill's folder to `.mcp.json` in the repository root, as-is. If the file exists, add the missing servers to its `mcpServers` object instead of overwriting it. The servers are remote GitHub (which `gh-repo-init` uses to create the repository), Microsoft Learn, and Work IQ (Microsoft 365 data, needs a work account that the tenant allows).
    - Do not create `.vscode/mcp.json`, which is deprecated. If the project already has one, leave it and tell the user to migrate it to `.mcp.json`.
    - If only `.github/mcp.json` exists, also copy its servers into the new `.mcp.json`, because Copilot CLI ignores `.github/mcp.json` when `.mcp.json` is beside it.
@@ -70,5 +72,5 @@ If the user names no components, create `src/` only.
 - Check that every folder in the structure exists.
 - Run `az bicep build-params --file infra/main.bicepparam --stdout`, if the Azure CLI is available.
 - Search for leftover `<...>` placeholders you were not meant to keep, such as `<project-abbr>` after the user gave a value.
-- Check that `.mcp.json`, `.sdlc/config.json` and `docs/sdlc/rules.md` exist and that the JSON parses.
+- Check that `AGENTS.md`, `.mcp.json`, `.sdlc/config.json` and `docs/sdlc/rules.md` exist and that the JSON parses.
 - Check `git status` to confirm no secret or local settings file is tracked.

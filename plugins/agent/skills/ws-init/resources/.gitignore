@@ -7,6 +7,15 @@ secrets.json
 *.pfx
 *.pem
 
+# Audio and video: too large for Git, kept on disk only
+input/**/*.mp3
+input/**/*.m4a
+input/**/*.wav
+input/**/*.mp4
+input/**/*.mov
+input/**/*.mkv
+input/**/*.webm
+
 # Office and OS temporary files
 ~$*
 *.tmp

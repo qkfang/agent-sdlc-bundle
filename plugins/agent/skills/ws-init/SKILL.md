@@ -1,6 +1,6 @@
 ---
 name: ws-init
-description: Set up a local-only agent workspace for working on documents and presentations with GitHub Copilot from existing data, with input, staging, output and src folders and a local Git repository that is never pushed. Use when the user asks to initialize, set up or scaffold an agent workspace or a document or presentation workspace, or asks for ws-init.
+description: Set up a local-only agent workspace for working on documents and presentations with GitHub Copilot from existing data, with input/raw, input/kb, output and src folders and a local Git repository that is never pushed. Use when the user asks to initialize, set up or scaffold an agent workspace or a document or presentation workspace, or asks for ws-init.
 ---
 
 # Workspace init
@@ -20,9 +20,10 @@ Ask the user for anything you cannot infer from the request or the existing fold
 
 ```
 <workspace-name>/
-  input/                  source documents and files, added manually by the user
-  staging/                information and context references retrieved by the agent
-  output/                 deliverables, such as markdown files and presentations
+  input/raw/              files added manually by the user
+    docs/  specs/  chats/  transcripts/  videos/
+  input/kb/               Markdown knowledge base, built by ws-input
+  output/                 one folder per task, created by ws-goal, with answers and deliverables
   src/<app>/              code of helper apps
   .mcp.json               copied from resources/.mcp.json
   AGENTS.md               copied from resources/rules.md
@@ -49,7 +50,7 @@ If the user names no app, create `src/` only.
 6. Run `git init` if the folder is not a repository.
 7. Copy `resources/pre-push` from this skill's folder to `.git/hooks/pre-push`, with LF line endings, and run `chmod +x` on it on macOS or Linux. Then run `git config --local core.hooksPath .git/hooks`, so a global hooks path cannot bypass it. If a different `pre-push` hook exists, ask the user before replacing it.
 8. Commit the workspace locally.
-9. Run the checks below and report the results. Tell the user to add their source files to `input/`.
+9. Run the checks below and report the results. Tell the user to add their source files to `input/raw/` and to start a task with `ws-goal`.
 
 ## Content guidance
 

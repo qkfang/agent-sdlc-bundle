@@ -12,6 +12,9 @@ param skuName string
 @description('Blob containers to create.')
 param containers string[]
 
+@description('Object ID of the app identity that reads and writes blobs. Blank assigns no role.')
+param appPrincipalId string = ''
+
 resource account 'Microsoft.Storage/storageAccounts@2024-01-01' = {
   name: name
   location: location
@@ -28,6 +31,18 @@ resource account 'Microsoft.Storage/storageAccounts@2024-01-01' = {
     name: 'default'
 
     resource container 'containers' = [for item in containers: { name: item }]
+  }
+}
+
+var blobDataContributor = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+
+resource appAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(appPrincipalId)) {
+  scope: account
+  name: guid(account.id, appPrincipalId, blobDataContributor)
+  properties: {
+    principalId: appPrincipalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: blobDataContributor
   }
 }
 

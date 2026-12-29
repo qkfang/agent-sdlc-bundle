@@ -19,8 +19,17 @@ Get the project deployed to Azure twice, first from this machine and then from G
 
 | Template in `resources/` | Copy to | Does |
 | --- | --- | --- |
-| `deploy.ps1` | `deploy/deploy.ps1` | Deploys a Bicep param file (`-ParameterFile`, by default `infra/main.bicepparam`) and prints its progress; `10-infra` calls it. `main.<env>.bicepparam` deploys to environment `<env>` |
+| `deploy.ps1` | `deploy/deploy.ps1` | Deploys a Bicep param file (`-ParameterFile`, by default `infra/main.bicepparam`) and prints its progress; `10-infra` calls it. `main.<env>.bicepparam` deploys to environment `<env>`. Reads `.env` (`.env.<env>` for other environments) for secure parameters |
 | `set-azure-secret.ps1` | `script/set-azure-secret.ps1` | Copies the shared credential from Key Vault to the `AZURE_CREDENTIALS` GitHub secret |
+
+## Secure parameters
+
+Values that must not be committed, such as a client ID or the user's object ID, are read in the param file with `readEnvironmentVariable('<NAME>')`.
+
+- Locally they come from `.env`, or `.env.<env>` for another environment. Keep the names, without values, in `.env.template`.
+- In GitHub they are secrets of the same name, set from the file without printing it: `gh secret set -f .env`, plus `--env <env>` in `env` mode. The file must hold only deployment values.
+- The workflow step that deploys sets each name in its `env`, as `${{ secrets.<NAME> }}`.
+- `.gitignore` ignores `.env` and `.env.*`, but not `.env.template`.
 
 ## Shared credential
 
@@ -43,7 +52,7 @@ The vault is given by its full resource ID, not its name. No other IDs, and no s
 
 ## Rules
 
-- Never overwrite an existing file. If `deploy/deploy.ps1` exists, use it.
+- Never overwrite an existing file. If `deploy/deploy.ps1` exists, use it. If it lacks `-WhatIf` or `.env` loading that the project needs, ask to update it from the template.
 - A Bicep deployment must show progress while it runs, locally and in GitHub Actions. If an existing `deploy/deploy.ps1` is silent, ask to update it from the template.
 - If an existing `script/set-azure-secret.ps1` differs from the template, show the difference and ask to update it.
 - Never ask the user to paste a secret into the chat, and never print one or write it to a file.
@@ -60,19 +69,20 @@ The vault is given by its full resource ID, not its name. No other IDs, and no s
 ### 2. Deploy locally
 
 1. Show `az account show` and the resource group, and ask the user to confirm.
-2. If the resource group exists, run `az deployment group what-if --resource-group <rg> --parameters infra/main.bicepparam`, and report any deletion or unexpected change before going on.
-3. Run `./deploy/deploy.ps1`, then each app's `./deploy/deploy-<app-name>.ps1`. `deploy.ps1` prints each resource's state, checking every 10 seconds. Do not hide that output, and tell the user the progress while it runs.
-4. Check that `az deployment group list --resource-group <rg> -o table` shows `Succeeded`, and that `/health` of each web app returns 200.
+2. If the param file uses `readEnvironmentVariable`, check that `.env` has each name. Ask the user to fill in missing values in the file, not in the chat.
+3. Run `./deploy/deploy.ps1 -WhatIf`, and report any deletion or unexpected change before going on.
+4. Run `./deploy/deploy.ps1`, then each app's `./deploy/deploy-<app-name>.ps1`, which waits for `/health`. `deploy.ps1` prints each resource's state, checking every 10 seconds. Do not hide that output, and tell the user the progress while it runs.
+5. Check that `az deployment group list --resource-group <rg> -o table` shows `Succeeded`.
 
 Fix errors and rerun. Do not continue until the local deployment works.
 
-For another environment (`env` mode only), use `infra/main.<env>.bicepparam` in `what-if`, pass `-ParameterFile` with it to the deployment scripts, and pass `-Environment <env>` to `set-azure-secret.ps1` below.
+For another environment (`env` mode only), pass `-ParameterFile infra/main.<env>.bicepparam` to the deployment scripts, and `-Environment <env>` to `set-azure-secret.ps1` below.
 
 ### 3. Set up GitHub
 
-1. Run `./script/set-azure-secret.ps1`. In `single` mode it sets a repository secret. In `env` mode it creates the GitHub environment `-Environment` (default `defaultEnvironment`) and sets its secret, or a repository secret where environments are not available.
+1. Run `./script/set-azure-secret.ps1`. In `single` mode it sets a repository secret. In `env` mode it creates the GitHub environment `-Environment` (default `defaultEnvironment`) and sets its secret, or a repository secret where environments are not available. Then set the secure parameters, if any, as in Secure parameters.
 2. Check `gh secret list` (with `--env <env>` in `env` mode). The value cannot be read back, so the workflow run is the real test.
-3. The script assigns no roles. If the service principal has no Contributor on the resource group, or the Bicep assigns roles (`Microsoft.Authorization/roleAssignments`), use the `sdlc-az-rbac` skill before running the workflows.
+3. The script assigns no roles, and a new resource group has none for the service principal. Unless it already has them, or if the Bicep assigns roles (`Microsoft.Authorization/roleAssignments`), use the `sdlc-az-rbac` skill now, before running the workflows. Its script keeps existing roles.
 
 ### 4. Check the workflows
 
@@ -81,7 +91,8 @@ For each `.github/workflows/*.yml` that deploys:
 - It has `workflow_dispatch`. In `single` mode, no job has `environment`. In `env` mode, every job has `environment: <env>`, including the default environment's.
 - A job passes `infra/main.bicepparam` to the script for the default environment, and `infra/main.<env>.bicepparam` for another.
 - It signs in with `azure/login@v3` and `creds: ${{ secrets.AZURE_CREDENTIALS }}`.
-- The script it runs exists, and `on.push.paths` covers the script, what it deploys (the Bicep, or the app's `src/` folder) and `.sdlc/config.json`.
+- The script it runs exists, and `on.push.paths` covers the script, what it deploys (the Bicep, or the app's `src/` and test folders) and `.sdlc/config.json`.
+- The step that runs `deploy.ps1` sets each `readEnvironmentVariable` name of the param file in its `env`.
 - The files it needs are tracked by Git, such as `.sdlc/config.json` and `package-lock.json`. The runner is Linux, so the case of file names must match.
 
 ### 5. Run the workflows
@@ -107,6 +118,8 @@ For each `.github/workflows/*.yml` that deploys:
 | `AuthorizationFailed` on `Microsoft.Authorization/roleAssignments/write` | The Bicep assigns roles; use the `sdlc-az-rbac` skill |
 | `MissingSubscriptionRegistration` | Run the local deployment, or `az provider register --namespace <namespace>` |
 | `ResourceNotFound` for a web app | `10-infra` has not finished or failed, or `$webAppName` in the app script does not match the Bicep |
+| `Website with given name ... already exists` | Web app names are global; ask for another `project.abbr` or app name |
+| `/health is not healthy` | The app fails to start; read `az webapp log tail --resource-group <rg> --name <web-app>` |
 
 ### 6. Report
 

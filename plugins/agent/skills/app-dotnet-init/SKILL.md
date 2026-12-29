@@ -24,6 +24,8 @@ Add a minimal ASP.NET Core (.NET 10) web app that can be deployed to App Service
 | `app/Program.cs` | `src/<app-name>/Program.cs` |
 | `app/appsettings.json` | `src/<app-name>/appsettings.json` |
 | `app/Properties/launchSettings.json` | `src/<app-name>/Properties/launchSettings.json` |
+| `test/app.Tests.csproj.template` | `test/<app-name>.Tests/<app-name>.Tests.csproj` |
+| `test/HealthTests.cs` | `test/<app-name>.Tests/HealthTests.cs` |
 | `deploy-app.ps1` | `deploy/deploy-<app-name>.ps1` |
 | `app-deploy.yml` | `.github/workflows/<seq>-<app-name>.yml` |
 
@@ -37,11 +39,15 @@ Integrate the app into the project's existing Bicep. Do not create a separate `i
 2. Parameters: reuse the ones for the project code, `env` and region. Add `skuName` only if you declare the plan. If there is no `env` parameter, add it as in the `sdlc-init` skill's `main.bicep`.
 3. Plan: reuse a Linux App Service plan if there is one, and set `alwaysOn` from its SKU. Otherwise declare `asp-<project-abbr>` once, to be shared by the project's web apps.
 4. Module: reuse a web app module if there is one, adding only the parameters this app needs, with defaults that leave existing apps unchanged. Otherwise copy `resources/modules/web-app.bicep` to `infra/modules/web-app.bicep`.
-5. Add one `module` block for the app, as in `resources/app.bicep`, with the web app name `web-<project-abbr>-<app-name>`. New names end with `-<env>` when `env` is set. If the project names resources differently, follow it and set `$webAppName` in the deployment script to match.
+5. Add one `module` block for the app, as in `resources/app.bicep`, with the web app name `web-<project-abbr>` when `<app-name>` is `web`, else `web-<project-abbr>-<app-name>`. New names end with `-<env>` when `env` is set. If the project names resources differently, follow it and set `$webAppName` in the deployment script to match.
+6. The module gives the app a system-assigned identity (output `principalId`). Pass non-secret settings in `appSettings`, and the project's Log Analytics workspace ID in `logsWorkspaceId`.
+
+Web app names are global. If the deployment says the name is taken, ask for another abbreviation or app name.
 
 ## Rules
 
 - Never overwrite an existing file. If `src/<app-name>/` already has code, stop and ask for another name.
+- If the project already has tests, follow their framework and folder instead of the test templates, and point the workflow's `Test` step at them.
 - Edit existing Bicep in place, without changing the resources it already declares.
 - If a `*-<app-name>.yml` workflow exists, keep it and do not add another.
 - For each `infra/main.<env>.bicepparam`, the app workflow has a job for that environment, as in `10-infra`.
@@ -68,12 +74,13 @@ Integrate the app into the project's existing Bicep. Do not create a separate `i
 
 ```pwsh
 dotnet run --project src/<app-name>      # http://localhost:5080
+dotnet test test/<app-name>.Tests
 ./deploy/deploy.ps1                      # infrastructure, needs az login
-./deploy/deploy-<app-name>.ps1           # app code
+./deploy/deploy-<app-name>.ps1           # app code, then waits for /health
 ```
 
 ## Checks
 
-- Run `dotnet build src/<app-name>`, if the .NET 10 SDK is available.
+- Run `dotnet test test/<app-name>.Tests`, if the .NET 10 SDK is available.
 - Run `az bicep build-params --file infra/main.bicepparam --stdout` (or the project's param file), if the Azure CLI is available.
 - Search the new files for leftover `<app-name>` and `<seq>`.

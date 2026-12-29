@@ -1,6 +1,9 @@
 #Requires -Version 7.4
 [CmdletBinding()]
-param([string]$ParameterFile = 'infra/main.bicepparam')
+param(
+    [string]$ParameterFile = 'infra/main.bicepparam',
+    [switch]$WhatIf
+)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -14,9 +17,26 @@ if (-not $target) { throw "Environment '$Environment' is not in .sdlc/config.jso
 
 $group = $target.resourceGroup
 if ((az group exists --name $group) -eq 'false') {
+    if ($WhatIf) {
+        Write-Host "Resource group $group does not exist, so everything would be created."
+        return
+    }
     if (-not $target.location) { throw "Set environments.$Environment.location in .sdlc/config.json." }
     az group create --name $group --location $target.location --output none
 }
+
+# Local values of the secure parameters. The workflow sets them from GitHub secrets instead.
+$envFile = if ($Environment -eq $config.defaultEnvironment) { "$root/.env" } else { "$root/.env.$Environment" }
+$loaded = @()
+if (Test-Path $envFile) {
+    foreach ($line in Get-Content $envFile) {
+        if ($line -match '^\s*(\w+)\s*=\s*(.*?)\s*$' -and -not [Environment]::GetEnvironmentVariable($Matches[1])) {
+            [Environment]::SetEnvironmentVariable($Matches[1], ($Matches[2] -replace '^([''"])(.*)\1$', '$2'))
+            $loaded += $Matches[1]
+        }
+    }
+}
+$parameters = [IO.Path]::Combine($root, $ParameterFile)
 
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $states = @{}
@@ -43,13 +63,22 @@ function Show-Operations([string]$ResourceGroup, [string]$Deployment) {
     }
 }
 
-Write-Step "Deploying $ParameterFile to $group"
-az deployment group create `
-    --resource-group $group `
-    --name main `
-    --parameters ([IO.Path]::Combine($root, $ParameterFile)) `
-    --no-wait `
-    --output none
+Write-Step "$($WhatIf ? 'Previewing' : 'Deploying') $ParameterFile to $group"
+try {
+    if ($WhatIf) {
+        az deployment group what-if --resource-group $group --parameters $parameters
+        return
+    }
+    az deployment group create `
+        --resource-group $group `
+        --name main `
+        --parameters $parameters `
+        --no-wait `
+        --output none
+} finally {
+    # So that a later run in this shell, for another environment, does not reuse them.
+    foreach ($name in $loaded) { [Environment]::SetEnvironmentVariable($name, $null) }
+}
 
 do {
     Start-Sleep -Seconds 10

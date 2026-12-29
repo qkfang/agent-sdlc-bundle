@@ -9,8 +9,8 @@
   "plugins": [
     {
       "name": "agent",
-      "description": "Skills and agent that scaffold a new project with a standard SDLC folder structure,       add .NET or Node.js web apps, organise its Bicep, connect it to a private GitHub repository and test its Azure deployment, keep its business and design docs up to date, or set up a local-only document workspace",
-            "version": "0.13.1",
+      "description": "Skills and agent that scaffold a new project with a standard SDLC folder structure,       add .NET or Node.js web apps, organise its Bicep, connect it to a private GitHub repository and test its Azure deployment, keep its business and design docs up to date, or set up a local-only document workspace and answer tasks in it",
+      "version": "0.15.0",
       "source": "./plugins/agent"
     }
   ]

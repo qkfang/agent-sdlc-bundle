@@ -2,6 +2,7 @@
 // existing Bicep, usually infra/main.bicep:
 //   - parameters: reuse the ones already there, and add only what is missing
 //   - plan: reuse the project's plan, or declare it once
+//   - logs: use the project's Log Analytics workspace, or drop logsWorkspaceId if it has none
 //   - module: one block per web app, calling infra/modules/web-app.bicep
 
 @description('Short project code, used in resource names.')
@@ -27,7 +28,12 @@ resource plan 'Microsoft.Web/serverfarms@2024-11-01' = {
   properties: { reserved: true }
 }
 
+resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
+  name: 'log-${projectAbbr}${envSuffix}'
+}
+
 // Rename webApp to the app name in camelCase, for example adminPortalApp.
+// For the app named web, leave out -<app-name>.
 module webApp 'modules/web-app.bicep' = {
   params: {
     name: 'web-${projectAbbr}-<app-name>${envSuffix}'
@@ -35,5 +41,6 @@ module webApp 'modules/web-app.bicep' = {
     planId: plan.id
     linuxFxVersion: 'DOTNETCORE|10.0'
     alwaysOn: plan.sku.name != 'F1'
+    logsWorkspaceId: logs.id
   }
 }

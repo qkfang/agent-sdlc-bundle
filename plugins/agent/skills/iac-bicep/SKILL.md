@@ -1,6 +1,6 @@
 ---
 name: iac-bicep
-description: Organise and consolidate a project's infrastructure as code into infra/main.bicep, Bicep param files and infra/modules/, with one deployment script and one GitHub Actions workflow. Use when the user asks to consolidate, organise, clean up or modularise Bicep, infrastructure scripts or infrastructure workflows, or to add Azure infrastructure such as networking, storage, logging or a VM.
+description: Organise and consolidate a project's infrastructure as code into infra/main.bicep, Bicep param files and infra/modules/, with one deployment script and one GitHub Actions workflow. Use when the user asks to consolidate, organise, clean up or modularise Bicep, infrastructure scripts or infrastructure workflows, or to add Azure infrastructure such as networking, storage, Cosmos DB, logging or a VM.
 ---
 
 # IaC Bicep
@@ -27,20 +27,23 @@ Add only the modules the project needs. Prefer the project's own Bicep over a te
 | --- | --- | --- |
 | `log.bicep` | `resources/modules/log.bicep` | Log Analytics workspace |
 | `network.bicep` | `resources/modules/network.bicep` | Virtual network and network security group |
-| `storage.bicep` | `resources/modules/storage.bicep` | Storage account and blob containers, Entra ID access only |
-| `web-app.bicep` | `resources/modules/web-app.bicep` of `app-dotnet-init` | Linux web app; the plan is declared as in that skill's `resources/app.bicep` |
+| `storage.bicep` | `resources/modules/storage.bicep` | Storage account and blob containers, Entra ID access only; `appPrincipalId` gives the app blob access |
+| `cosmos.bicep` | `resources/modules/cosmos.bicep` | Serverless Cosmos DB for NoSQL, Entra ID access only, 7-day point-in-time restore; `dataContributorIds` gives data access |
+| `web-app.bicep` | `resources/modules/web-app.bicep` of `app-dotnet-init` | Linux web app with managed identity and app logs; the plan is declared as in that skill's `resources/app.bicep` |
 | `vm.bicep` | `resources/modules/vm.bicep` | Ubuntu VM with SSH key sign-in and no public IP; needs the network |
 
 Give any other service its own module, such as `key-vault.bicep` or `sql.bicep`.
 
 `resources/main.bicep` and `resources/main.bicepparam` show how to wire the modules. Keep only the blocks and parameters the project needs.
 
+To connect a web app to Cosmos DB, set its app setting `COSMOS_ENDPOINT` to `https://cosmos-<project-abbr>.documents.azure.com:443/` (with the env suffix) and pass its `principalId` output to `dataContributorIds`. Using `cosmos.outputs.endpoint` for the setting would make a cycle. Azure role assignments, as for blob access, need the `sdlc-az-rbac` roles; Cosmos DB data roles do not.
+
 ## Param files
 
 - Every value that someone may change is a parameter in `main.bicep` with its value in the `.bicepparam` file.
 - No `--parameters name=value` in scripts or workflows, and no JSON parameter files.
 - Project settings come from `.sdlc/config.json` with `loadJsonContent`. Do not repeat them as literals.
-- Secrets are `@secure()` parameters, read with `readEnvironmentVariable('NAME')` without a default. The workflow sets `NAME` in `env` from a GitHub secret.
+- Secrets are `@secure()` parameters, read with `readEnvironmentVariable('NAME')` without a default. Locally `NAME` comes from `.env`, and in the workflow from a GitHub secret in `env`, as in the `sdlc-az-deploy` skill.
 
 ## Environments and resource names
 

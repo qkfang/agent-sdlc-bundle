@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - src/<app-name>/**
+      - test/<app-name>.Tests/**
       - deploy/deploy-<app-name>.ps1
       - .sdlc/config.json
   workflow_dispatch:
@@ -25,6 +26,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test test/<app-name>.Tests
 
       - name: Azure CLI Login
         uses: azure/login@v3

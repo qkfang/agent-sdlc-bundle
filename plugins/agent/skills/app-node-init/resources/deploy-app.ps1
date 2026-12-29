@@ -14,7 +14,8 @@ $target = $config.environments.$Environment
 if (-not $target) { throw "Environment '$Environment' is not in .sdlc/config.json." }
 
 # Must match the web app name in the Bicep.
-$webAppName = "web-$($config.project.abbr)-$appName"
+$webAppName = "web-$($config.project.abbr)"
+if ($appName -ne 'web') { $webAppName += "-$appName" }
 $parameters = Get-Content ([IO.Path]::Combine($root, $ParameterFile)) -Raw
 if ($parameters -match "(?m)^param env = '([^']+)'") { $webAppName += "-$($Matches[1])" }
 # Fails here if the web app does not exist yet: run deploy/deploy.ps1 first.
@@ -36,5 +37,14 @@ az webapp deploy `
     --src-path "$publish.zip" `
     --type zip `
     --output none
+
+# The app can take a while to start after a deployment.
+foreach ($attempt in 1..20) {
+    try { $status = (Invoke-WebRequest "https://$hostName/health" -SkipHttpErrorCheck -TimeoutSec 30).StatusCode }
+    catch { $status = $_.Exception.Message }
+    if ($status -eq 200) { break }
+    if ($attempt -eq 20) { throw "https://$hostName/health is not healthy. Last result: $status" }
+    Start-Sleep -Seconds 10
+}
 
 Write-Host "Deployed $appName to https://$hostName"

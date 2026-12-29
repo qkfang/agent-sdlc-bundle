@@ -13,3 +13,4 @@ These rules apply to every change in this repository.
 - Resource names use `<type>-<project-abbr>`, for example `func-<project-abbr>`, `web-<project-abbr>`. Storage accounts take no hyphens.
 - `infra/main.bicepparam` is the default and sets no `env`. Add `infra/main.<env>.bicepparam`, with `param env = '<env>'`, only for another environment; its resource names end with `-<env>`. Workflows pass a param file to the deployment scripts. Resource groups are named in the config.
 - Comment only where the code needs clarification.
+- PowerShell scripts need 7.4, set `$ErrorActionPreference = 'Stop'` and `$PSNativeCommandUseErrorActionPreference = $true`, and build paths from `$PSScriptRoot`.

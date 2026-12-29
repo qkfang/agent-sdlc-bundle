@@ -25,6 +25,9 @@ param storageSkuName string
 @description('Blob containers to create.')
 param storageContainers string[]
 
+@description('Cosmos DB containers, with their partition key paths.')
+param cosmosContainers { name: string, partitionKey: string }[]
+
 @description('Size of the VM.')
 param vmSize string
 
@@ -57,6 +60,17 @@ module storage 'modules/storage.bicep' = {
     location: location
     skuName: storageSkuName
     containers: storageContainers
+  }
+}
+
+module cosmos 'modules/cosmos.bicep' = {
+  params: {
+    name: 'cosmos-${projectAbbr}${envSuffix}'
+    location: location
+    databaseName: 'app'
+    containers: cosmosContainers
+    // Add the web app identity, for example [webApp.outputs.principalId].
+    dataContributorIds: []
   }
 }
 
