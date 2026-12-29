@@ -1,26 +1,40 @@
 #Requires -Version 7.4
-# Gives the GitHub service principal Contributor and User Access Administrator on the resource group.
-# Without -Environment it is the default environment in .sdlc/config.json.
-param([string]$Environment)
+# Gives a service principal Contributor and User Access Administrator on a resource group.
+# -ResourceGroup and -ServicePrincipal default to the values in .sdlc/config.json, of the default environment or -Environment.
+# The service principal is sp-github-01 if neither names one.
+param(
+    [string]$ResourceGroup,
+    [string]$ServicePrincipal,
+    [string]$Environment
+)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
-$root = Split-Path $PSScriptRoot
-$config = Get-Content "$root/.sdlc/config.json" -Raw | ConvertFrom-Json
-$configName = if ($Environment) { $Environment } else { $config.defaultEnvironment }
-$target = $config.environments.$configName
-if (-not $target) { throw "Environment '$configName' is not in .sdlc/config.json." }
-$name = $target.variables.AZURE_SERVICE_PRINCIPAL ?? $config.variables.AZURE_SERVICE_PRINCIPAL ?? 'sp-github-01'
-
-if ((az group exists --name $target.resourceGroup) -eq 'false') {
-    throw "Resource group $($target.resourceGroup) does not exist. Deploy it first with ./deploy/deploy.ps1 and the param file of '$configName'."
+$configFile = Join-Path (Split-Path $PSScriptRoot) '.sdlc/config.json'
+if (($Environment -or -not ($ResourceGroup -and $ServicePrincipal)) -and (Test-Path $configFile)) {
+    $config = Get-Content $configFile -Raw | ConvertFrom-Json
+    $configName = if ($Environment) { $Environment } else { $config.defaultEnvironment }
+    $target = $config.environments.$configName
+    if (-not $target) { throw "Environment '$configName' is not in .sdlc/config.json." }
+    if (-not $ResourceGroup) { $ResourceGroup = $target.resourceGroup }
+    if (-not $ServicePrincipal) {
+        $ServicePrincipal = $target.variables.AZURE_SERVICE_PRINCIPAL ?? $config.variables.AZURE_SERVICE_PRINCIPAL
+    }
+} elseif ($Environment) {
+    throw '-Environment needs .sdlc/config.json.'
 }
-$scope = az group show --name $target.resourceGroup --query id --output tsv
+if (-not $ResourceGroup) { throw 'Pass -ResourceGroup, or set it in .sdlc/config.json.' }
+if (-not $ServicePrincipal) { $ServicePrincipal = 'sp-github-01' }
 
-$ids = @(az ad sp list --display-name $name --query "[?displayName=='$name'].id" --output tsv)
-if ($ids.Count -eq 0) { throw "No service principal is named '$name'. Create it with ./script/set-azure-secret.ps1 of the sdlc-az-deploy skill." }
-if ($ids.Count -gt 1) { throw "More than one service principal is named '$name'. Set AZURE_SERVICE_PRINCIPAL to a unique name." }
+if ((az group exists --name $ResourceGroup) -eq 'false') {
+    throw "Resource group $ResourceGroup does not exist. Create or deploy it first."
+}
+$scope = az group show --name $ResourceGroup --query id --output tsv
+
+$ids = @(az ad sp list --display-name $ServicePrincipal --query "[?displayName=='$ServicePrincipal'].id" --output tsv)
+if ($ids.Count -eq 0) { throw "No service principal is named '$ServicePrincipal'. Create it first." }
+if ($ids.Count -gt 1) { throw "More than one service principal is named '$ServicePrincipal'. Use a unique name." }
 $objectId = $ids[0]
 
 # The portal option "all roles except privileged administrator roles":
@@ -45,7 +59,7 @@ if (-not $access) {
     az role assignment create --role 'User Access Administrator' @assignee `
         --condition $condition --condition-version '2.0' --output none
 } elseif (("$($access.condition)" -replace '\s') -ne ($condition -replace '\s')) {
-    throw "'$name' already has User Access Administrator on $($target.resourceGroup) with no condition or a different one. Kept it. Check it in the portal: resource group > Access control (IAM) > Role assignments."
+    throw "'$ServicePrincipal' already has User Access Administrator on $ResourceGroup with no condition or a different one. Kept it. Check it in the portal: resource group > Access control (IAM) > Role assignments."
 }
 
 $other = az role assignment list --scope $scope --include-inherited --output json | ConvertFrom-Json |
@@ -55,8 +69,8 @@ $other = az role assignment list --scope $scope --include-inherited --output jso
             ($_.roleDefinitionName -eq 'User Access Administrator' -and $_.scope -ne $scope))
     }
 if ($other) {
-    Write-Warning "'$name' also has $($other.roleDefinitionName -join ', '), which the condition does not limit."
+    Write-Warning "'$ServicePrincipal' also has $($other.roleDefinitionName -join ', '), which the condition does not limit."
 }
 
-Write-Host "'$name' roles on $($target.resourceGroup):"
+Write-Host "'$ServicePrincipal' roles on ${ResourceGroup}:"
 az role assignment list --scope $scope --query "[?principalId=='$objectId'].{Role:roleDefinitionName, Condition:conditionVersion}" --output table

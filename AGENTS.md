@@ -34,7 +34,7 @@ Listed in process order. Only run the steps the project needs.
 | 3. Build | `iac-bicep` | Adds or consolidates Bicep, with one deployment script and workflow | Modules: `log`, `network`, `storage`, `web-app`, `vm` or your own; `main.<env>.bicepparam` per extra environment (none by default) |
 | 4. Deploy | `sp-az-mcap-init` | For MCAP subscriptions: records their rules in the project's `AGENTS.md` | None |
 | 4. Deploy | `sdlc-az-deploy` | Deploys locally, sets up GitHub, then runs and verifies the workflows | Environment; service principal (default `sp-github-01`); secret set by script or by an admin |
-| 4. Deploy | `sdlc-az-rbac` | Gives the GitHub service principal Contributor and User Access Administrator (no privileged roles) on the resource group | Environment; service principal (default `sp-github-01`) |
+| 4. Deploy | `sdlc-az-rbac` | Gives the GitHub service principal Contributor and User Access Administrator (no privileged roles) on the resource group | Environment; resource group; service principal (default `sp-github-01`) |
 | 5. Document | `sdlc-doc` | Updates requirement, design, current state and future state in `docs/` | None |
 | Separate | `ws-init` | Sets up a local-only workspace for documents and presentations, instead of steps 1–5 | Workspace name, helper apps under `src/` |
 

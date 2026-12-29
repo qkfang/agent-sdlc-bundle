@@ -18,6 +18,18 @@ Give the service principal that GitHub Actions signs in with these roles on the 
 - Owner, User Access Administrator or Role Based Access Control Administrator on the resource group.
 - The resource group and the service principal exist. If not, use the `sdlc-az-deploy` skill.
 
+## Script
+
+`resources/set-azure-rbac.ps1` of this skill, copied to `script/set-azure-rbac.ps1`.
+
+| Parameter | When omitted |
+| --- | --- |
+| `-ResourceGroup` | `environments.<env>.resourceGroup` in `.sdlc/config.json` |
+| `-ServicePrincipal` | `AZURE_SERVICE_PRINCIPAL` in `environments.<env>.variables` or `variables`, else `sp-github-01` |
+| `-Environment` | `defaultEnvironment` |
+
+Without `.sdlc/config.json`, pass `-ResourceGroup`.
+
 ## Rules
 
 - Assign only these two roles, at resource group scope. Never assign them on the subscription.
@@ -27,8 +39,8 @@ Give the service principal that GitHub Actions signs in with these roles on the 
 
 ## Steps
 
-1. Use the `sdlc-config` skill to check `.sdlc/config.json`. The service principal name is `variables.AZURE_SERVICE_PRINCIPAL`; `environments.<env>.variables` overrides it. If it is missing, add `sp-github-01`.
-2. Copy `resources/set-azure-rbac.ps1` from this skill's folder to `script/set-azure-rbac.ps1`.
+1. Find the resource group and service principal: from the request, else `.sdlc/config.json`, else ask.
+2. Copy the script.
 3. Show `az account show`, the resource group, the service principal and the two roles, and ask the user to confirm.
-4. Run `./script/set-azure-rbac.ps1`, with `-Environment <env>` for another environment. If it fails with `AuthorizationFailed`, the user lacks the rights above: ask an admin to run the script.
+4. Run `./script/set-azure-rbac.ps1`, with parameters only for values that differ from the defaults. If it fails with `AuthorizationFailed`, the user lacks the rights above: ask an admin to run the script.
 5. Report the roles table and any warning. A new role can take a few minutes to work in a workflow.
